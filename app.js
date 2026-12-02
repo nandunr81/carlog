@@ -163,14 +163,18 @@
   const NAV = [['overview', 'Overview'], ['garage', 'Garage'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['info', 'Vehicle info & follow-ups'], ['docs', 'Documents']];
   const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 
+  const NAV_SHORT = { overview: 'Overview', garage: 'Garage', history: 'History', parts: 'Parts', costs: 'Costs', info: 'Follow-ups', docs: 'Docs' };
   function hello(title, sub) {
     const vid = S.v ? S.v.id : S.garage.vehicles[0] && S.garage.vehicles[0].id;
     const cur = S.v ? S.tab : 'garage';
     const links = NAV.map(([k, l]) => {
       const href = k === 'garage' ? '#garage' : vid ? '#' + (k === 'overview' ? vid : vid + '-' + k) : '#garage';
-      return `<a class="ic" href="${esc(href)}" title="${esc(l)}" aria-label="${esc(l)}" ${cur === k ? 'aria-current="page"' : ''}>${icon(k)}</a>`;
+      return `<a class="nav-i" href="${esc(href)}" title="${esc(l)}" ${cur === k ? 'aria-current="page"' : ''}><span class="ic">${icon(k)}</span><small>${esc(NAV_SHORT[k])}</small></a>`;
     }).join('');
-    return `<div class="hello"><div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div><nav class="icons" aria-label="Sections">${links}</nav></div>`;
+    return `<header class="topbar">
+      <a class="brand" href="#garage" aria-label="Service Book, garage"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="58 18" stroke-linecap="round" transform="rotate(130 16 16)"/><path d="M16 16 L23.5 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/></svg></a>
+      <nav class="icons" aria-label="Sections">${links}</nav>
+      <div class="greet"><b>${esc(title)}</b><span>${esc(sub)}</span></div></header>`;
   }
   function greeting() {
     const h = new Date().getHours();
@@ -236,8 +240,8 @@
   function renderVehicle() {
     const v = S.v, d = v.d;
     disconnect();
-    const title = S.tab === 'overview' ? greeting() : (NAV.find((x) => x[0] === S.tab) || ['', ''])[1];
-    const sub = S.tab === 'overview' ? `Here is your ${v.model}'s service book.` : `${v.year} ${v.make} ${v.model} · ${v.plate.province} ${v.plate.number}`;
+    const title = greeting();
+    const sub = `${v.year} ${v.make} ${v.model} · ${v.plate.province} ${v.plate.number}`;
     S.v.r = rangeDerive(v);
     const withRange = ['overview', 'history', 'parts', 'costs', 'docs'].includes(S.tab);
     $('#main').innerHTML = hello(title, sub) + (withRange ? rangeBar() : '') + '<div id="view"></div>';
@@ -289,10 +293,11 @@
           ${carArt(v)}
         </div>
         <div class="hero-foot">${plate(v.plate)}
-          <div class="carousel"><button class="round" type="button" id="vPrev" aria-label="Previous vehicle" ${vs.length < 2 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="round" type="button" id="vNext" aria-label="Next vehicle" ${vs.length < 2 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+          ${vs.length > 1 ? '' : '<!--'}<div class="carousel"><button class="round" type="button" id="vPrev" aria-label="Previous vehicle" ${vs.length < 2 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="round" type="button" id="vNext" aria-label="Next vehicle" ${vs.length < 2 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>${vs.length > 1 ? '' : '-->'}
           <span class="odo-pill"><small>ODO · ${fd(d.last.date)}</small>${n(d.last.km)}</span></div>
       </section>
 
+      <div class="c-kpis">
       <section class="tile c-kpi"><p class="t-title">Spent${S.range.key === 'all' ? ' on record' : ''}</p>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${r ? big(r.total) : '<small style="margin:0 4px 0 0">Rs</small>0'}</span>${r ? `<span class="pill o">+${esc(short(r.last.total))} last bill</span>` : ''}</div>
         <div class="dots" title="One-off repairs ${gross ? Math.round((oneOff / gross) * 100) : 0}%"><i style="--c:var(--orange);width:${gross ? ((oneOff / gross) * 100).toFixed(1) : 0}%"></i></div>
@@ -305,14 +310,20 @@
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${String(openRem.length).padStart(2, '0')}</span>${urgent ? `<span class="pill r">${urgent} urgent</span>` : '<span class="pill g">All clear</span>'}</div>
         <div class="dots"><i style="--c:var(--red);width:${((openRem.length / Math.max(1, rem.length)) * 100).toFixed(1)}%"></i></div>
         <p class="t-sub" style="margin-top:6px">${n(rem.length - openRem.length)} of ${n(rem.length)} completed</p></section>
+      </div>
+
+      <section class="tile c-rem" id="reminders"><div class="t-head"><div><p class="t-title">Reminders (${n(rem.length)})</p><p class="t-sub">Due dates and garage notes</p></div>
+        <a class="arrow" href="#${esc(v.id)}-info" aria-label="All follow-ups"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
+        <ul class="rem">${rem.map((r) => `<li><span class="sw" style="background:${r.c}"></span><span><b>${esc(r.t)}</b><span class="s">${esc(r.s)}</span></span><span class="pill ${r.p[0]}">${esc(r.p[1])}</span></li>`).join('')}</ul></section>
+
+      <div class="c-dates">
+        <section class="tile dt click" id="lastSvc" tabindex="0" role="button" aria-label="Open the last visit"><span class="lbl">Last visit</span><div><div class="when">${fd(d.last.date)}</div><div class="ago">${n(lastVisitAgo)} days ago · ${esc(short(d.last.total))}</div></div></section>
+        <section class="tile dt"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div></div></section>
+      </div>
 
       <section class="tile c-gauge" id="interval"><div class="t-head"><div><p class="t-title">Service interval</p><p class="t-sub">Since the last oil change</p></div>
         <select class="sel" id="gMode" aria-label="Reading"><option value="recorded" ${S.gaugeMode === 'recorded' ? 'selected' : ''}>Recorded</option><option value="estimate" ${S.gaugeMode === 'estimate' ? 'selected' : ''}>Today (est.)</option></select></div>
         <div class="gauge" id="gauge"></div></section>
-
-      <section class="tile c-rem" id="reminders"><div class="t-head"><div><p class="t-title">Reminders (${n(rem.length)})</p><p class="t-sub">Due dates and garage notes</p></div>
-        <a class="arrow" href="#${esc(v.id)}-info" aria-label="All follow-ups"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
-        <ul class="rem" style="max-height:300px;overflow:auto">${rem.map((r) => `<li><span class="sw" style="background:${r.c}"></span><span><b>${esc(r.t)}</b><span class="s">${esc(r.s)}</span></span><span class="pill ${r.p[0]}">${esc(r.p[1])}</span></li>`).join('')}</ul></section>
 
       <section class="tile c-pace" id="pace"><div class="t-head"><div><p class="t-title">Driving pace</p><p class="t-sub">Average per year</p></div></div>
         <div class="gauge" id="paceGauge"><div class="g-read"><div class="d" style="color:var(--muted)">${paceDelta >= 0 ? '+' : ''}${paceDelta.toFixed(1)}%</div><div class="v">${(d.kmYear / 1000).toFixed(1)}<small>K km/yr</small></div><div class="s">last 12 months: ${(yrRate / 1000).toFixed(1)}K</div></div></div></section>
@@ -321,11 +332,6 @@
         <a class="arrow" href="#${esc(v.id)}-costs" aria-label="Cost details"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
         <div class="legend"><span><span class="sw" style="background:var(--orange)"></span>Repairs</span><span><span class="sw" style="background:#f5b82e"></span>Tyres</span><span><span class="sw" style="background:var(--green)"></span>Servicing</span></div>
         <div class="fig" id="figCost" style="min-height:230px"></div></section>
-
-      <div class="c-dates">
-        <section class="tile dt click" id="lastSvc" tabindex="0" role="button" aria-label="Open the last visit"><span class="lbl">Last visit</span><div><div class="when">${fd(d.last.date)}</div><div class="ago">${n(lastVisitAgo)} days ago · ${esc(short(d.last.total))}</div></div></section>
-        <section class="tile dt"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div></div></section>
-      </div>
 
       <section class="tile c-odo" id="odoTile"><div class="t-head"><div><p class="t-title">Odometer</p><p class="t-sub">Last reading ${fd(d.last.date)}</p></div>
         <a class="arrow" href="#${esc(v.id)}-costs" aria-label="Odometer chart"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
@@ -338,7 +344,7 @@
     bindJobs(el);
     const sel = $('#vehSel'); sel.addEventListener('change', () => { location.hash = sel.value; });
     const cyc = (k) => { location.hash = vs[(vi + k + vs.length) % vs.length].id; };
-    $('#vPrev').addEventListener('click', () => cyc(-1)); $('#vNext').addEventListener('click', () => cyc(1));
+    if ($('#vPrev')) { $('#vPrev').addEventListener('click', () => cyc(-1)); $('#vNext').addEventListener('click', () => cyc(1)); }
     let z = 1; const car = $('#heroCar .car-art');
     const zoom = (k) => { z = Math.min(1.5, Math.max(0.8, z + k)); car.style.transform = `scale(${z})`; };
     $('#zIn').addEventListener('click', () => zoom(0.1)); $('#zOut').addEventListener('click', () => zoom(-0.1));
