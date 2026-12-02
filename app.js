@@ -428,6 +428,185 @@
     return out.sort((a, b) => a.rank - b.rank);
   }
 
+  /* ---------- customisable overview: drag to move, drag the corner to resize ---------- */
+  // 24-column grid with 24px rows (40px per row including the gap). Sizes are in grid units.
+  const TILE_DEFAULTS = [
+    ['hero', 9, 14], ['spend', 5, 5], ['visits', 5, 5], ['remind', 5, 5],
+    ['rem', 10, 9], ['last', 5, 4], ['next', 5, 5],
+    ['interval', 6, 8], ['pace', 6, 8], ['odo', 12, 8],
+  ];
+  const TILE_MIN = { hero: [6, 10], spend: [4, 4], visits: [4, 4], remind: [4, 4], rem: [6, 6], last: [4, 3], next: [4, 3], interval: [5, 6], pace: [5, 6], odo: [6, 5] };
+  const LAYOUT_KEY = 'sb-layout-v1';
+  const ROW = 24, GAP = 16;
+  function loadLayout() {
+    const def = { order: TILE_DEFAULTS.map((t) => t[0]), size: Object.fromEntries(TILE_DEFAULTS.map(([id, w, h]) => [id, { w, h }])) };
+    try {
+      const s = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null');
+      if (!s || !Array.isArray(s.order)) return def;
+      const order = s.order.filter((id) => def.size[id]);
+      def.order.forEach((id) => { if (!order.includes(id)) order.push(id); });
+      const size = { ...def.size };
+      Object.entries(s.size || {}).forEach(([id, v]) => { if (size[id] && v && v.w > 0 && v.h > 0) size[id] = { w: Math.min(24, v.w), h: v.h }; });
+      return { order, size };
+    } catch (e) { return def; }
+  }
+  function saveLayout(L) { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(L)); } catch (e) { /* storage unavailable */ } }
+  S.layout = loadLayout();
+  S.editing = false;
+
+  function gridCols(bento) { const w = bento.clientWidth; return w >= 980 ? 24 : w >= 600 ? 12 : 1; }
+  function applyLayout(bento) {
+    if (!bento) return;
+    const cols = gridCols(bento);
+    bento.style.setProperty('--cols', cols);
+    bento.dataset.cols = cols;
+    S.layout.order.forEach((id, i) => {
+      const t = $(`[data-tile="${id}"]`, bento); if (!t) return;
+      const { w, h } = S.layout.size[id];
+      const span = cols === 24 ? w : cols === 12 ? Math.min(12, Math.max(6, Math.round(w / 2))) : 1;
+      t.style.order = i;
+      t.style.gridColumn = `span ${span}`;
+      t.style.gridRow = cols === 1 ? '' : `span ${h}`;
+    });
+    const bar = $('#layoutBar'); if (bar) bar.hidden = cols !== 24 && !S.editing;
+    if (S.editing && cols !== 24) setEditing(false);
+  }
+  // FLIP: animate tiles from where they were to where the grid put them.
+  function flip(bento, mutate, skip) {
+    const tiles = $$('[data-tile]', bento);
+    const before = new Map(tiles.map((t) => [t, t.getBoundingClientRect()]));
+    mutate();
+    if (reduceMotion()) return;
+    tiles.forEach((t) => {
+      if (t === skip) return;
+      const a = before.get(t), b = t.getBoundingClientRect();
+      const dx = a.left - b.left, dy = a.top - b.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      t.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    });
+  }
+  function layoutBar() {
+    return `<div class="layout-bar" id="layoutBar">
+      <span class="layout-hint" ${S.editing ? '' : 'hidden'}>Drag a tile to move it. Drag its corner to resize. Arrow keys work too.</span>
+      <button type="button" class="pill-btn" id="layoutReset" ${S.editing ? '' : 'hidden'}>Reset</button>
+      <button type="button" class="pill-btn ${S.editing ? 'primary' : ''}" id="layoutEdit"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="4" rx="1.5"/><rect x="13" y="10" width="7" height="10" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/></svg>${S.editing ? 'Done' : 'Customise'}</button></div>`;
+  }
+  function setEditing(on) {
+    S.editing = on;
+    const bento = $('.bento'); if (!bento) return;
+    bento.classList.toggle('editing', on);
+    $$('[data-tile]', bento).forEach((t) => {
+      $$('.tile-grip,.tile-resize', t).forEach((x) => x.remove());
+      if (on) {
+        t.setAttribute('tabindex', '0');
+        t.setAttribute('aria-roledescription', 'movable tile');
+        t.insertAdjacentHTML('beforeend', '<span class="tile-grip" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></span><span class="tile-resize" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 10v10H10M20 16l-4 4"/></svg></span>');
+      } else if (!t.matches('#lastSvc')) { t.removeAttribute('tabindex'); t.removeAttribute('aria-roledescription'); }
+      else t.removeAttribute('aria-roledescription');
+    });
+    const bar = $('#layoutBar'); if (bar) { bar.outerHTML = layoutBar(); bindLayoutBar(); }
+  }
+  function bindLayoutBar() {
+    const e = $('#layoutEdit'), r = $('#layoutReset');
+    if (e) e.addEventListener('click', () => setEditing(!S.editing));
+    if (r) r.addEventListener('click', () => {
+      const bento = $('.bento');
+      flip(bento, () => { localStorage.removeItem(LAYOUT_KEY); S.layout = loadLayout(); applyLayout(bento); });
+    });
+    const bar = $('#layoutBar'); const bento = $('.bento');
+    if (bar && bento) bar.hidden = gridCols(bento) !== 24 && !S.editing;
+  }
+  function bindLayout(bento) {
+    applyLayout(bento);
+    bindLayoutBar();
+    if (S.editing) setEditing(true);
+    const ro = new ResizeObserver(() => applyLayout(bento)); ro.observe(bento); observers.push(ro);
+
+    let drag = null;
+    bento.addEventListener('pointerdown', (e) => {
+      if (!S.editing || e.button !== 0) return;
+      const tile = e.target.closest('[data-tile]'); if (!tile) return;
+      const resizing = !!e.target.closest('.tile-resize');
+      e.preventDefault();
+      tile.setPointerCapture(e.pointerId);
+      const r = tile.getBoundingClientRect();
+      drag = { tile, id: tile.dataset.tile, resizing, sx: e.clientX, sy: e.clientY, gx: e.clientX - r.left, gy: e.clientY - r.top, last: null, pid: e.pointerId };
+      tile.classList.add(resizing ? 'resizing' : 'dragging');
+    });
+    bento.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const { tile, id } = drag;
+      const B = bento.getBoundingClientRect();
+      if (drag.resizing) {
+        const colW = (bento.clientWidth - 23 * GAP) / 24;
+        const r = tile.getBoundingClientRect();
+        const [mw, mh] = TILE_MIN[id] || [3, 3];
+        const w = Math.max(mw, Math.min(24, Math.round((e.clientX - r.left + GAP) / (colW + GAP))));
+        const h = Math.max(mh, Math.min(30, Math.round((e.clientY - r.top + GAP) / (ROW + GAP))));
+        const cur = S.layout.size[id];
+        if (w !== cur.w || h !== cur.h) flip(bento, () => { S.layout.size[id] = { w, h }; applyLayout(bento); }, tile);
+        return;
+      }
+      // Follow the pointer from wherever the grid currently places the tile.
+      const place = () => { tile.style.transform = `translate(${e.clientX - B.left - drag.gx - tile.offsetLeft}px, ${e.clientY - B.top - drag.gy - tile.offsetTop}px)`; };
+      place();
+      tile.style.pointerEvents = 'none';
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      tile.style.pointerEvents = '';
+      const target = under && under.closest('[data-tile]');
+      if (!target || target === tile || target.parentElement !== bento) { drag.last = null; return; }
+      if (drag.last === target) return;
+      drag.last = target;
+      const order = S.layout.order.filter((x) => x !== id);
+      let idx = order.indexOf(target.dataset.tile);
+      const tr = target.getBoundingClientRect();
+      if (e.clientX > tr.left + tr.width / 2) idx += 1;
+      order.splice(idx, 0, id);
+      if (order.join() === S.layout.order.join()) return;
+      flip(bento, () => { S.layout.order = order; applyLayout(bento); place(); }, tile);
+      place();
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const { tile } = drag;
+      tile.classList.remove('dragging', 'resizing');
+      if (!drag.resizing && tile.style.transform) {
+        const m = tile.style.transform.match(/translate\(([-\d.]+)px, ([-\d.]+)px\)/);
+        tile.style.transform = '';
+        if (m && !reduceMotion()) tile.animate([{ transform: `translate(${m[1]}px, ${m[2]}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+      }
+      drag = null;
+      saveLayout(S.layout);
+    };
+    bento.addEventListener('pointerup', end);
+    bento.addEventListener('pointercancel', end);
+    // Keyboard: arrows move, Shift + arrows resize.
+    bento.addEventListener('keydown', (e) => {
+      if (!S.editing) return;
+      const tile = e.target.closest('[data-tile]'); if (!tile || e.target !== tile) return;
+      const id = tile.dataset.tile, k = e.key;
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
+      e.preventDefault();
+      flip(bento, () => {
+        if (e.shiftKey) {
+          const s = S.layout.size[id], [mw, mh] = TILE_MIN[id] || [3, 3];
+          if (k === 'ArrowLeft') s.w = Math.max(mw, s.w - 1);
+          if (k === 'ArrowRight') s.w = Math.min(24, s.w + 1);
+          if (k === 'ArrowUp') s.h = Math.max(mh, s.h - 1);
+          if (k === 'ArrowDown') s.h = Math.min(30, s.h + 1);
+        } else {
+          const o = S.layout.order, i = o.indexOf(id), j = k === 'ArrowLeft' || k === 'ArrowUp' ? i - 1 : i + 1;
+          if (j < 0 || j >= o.length) return;
+          [o[i], o[j]] = [o[j], o[i]];
+        }
+        applyLayout(bento);
+      });
+      saveLayout(S.layout);
+      tile.focus();
+    });
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.editing && !rmEl().classList.contains('open') && !lb.classList.contains('open')) setEditing(false); });
+
   function vOverview(el) {
     const v = S.v, d = v.d;
     const vs = S.garage.vehicles, vi = vs.findIndex((x) => x.id === v.id);
@@ -447,8 +626,8 @@
     const paceDelta = d.kmYear ? ((yrRate - d.kmYear) / d.kmYear) * 100 : 0;
     S.gaugeMode = S.gaugeMode || 'recorded';
 
-    el.innerHTML = `<div class="bento">
-      <section class="tile c-hero" id="hero" aria-label="Vehicle">
+    el.innerHTML = `${layoutBar()}<div class="bento">
+      <section class="tile c-hero" id="hero" data-tile="hero" aria-label="Vehicle">
         <div class="t-head"><div><h2 class="hero-name">${esc(v.make)} ${esc(v.model)}</h2><p class="t-sub">${esc(v.year)} · ${esc(v.fuel)} · ${esc(v.model_code)}</p></div>
           <select class="sel" id="vehSel" aria-label="Choose vehicle">${vs.map((x) => `<option value="${esc(x.id)}" ${x.id === v.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
         <div class="hero-car" id="heroCar">
@@ -463,38 +642,34 @@
           <span class="odo-pill"><small>ODO · ${fd(d.last.date)}</small>${n(d.last.km)}</span></div>
       </section>
 
-      <div class="c-kpis">
-      <section class="tile c-kpi"><p class="t-title">${S.range.key === 'all' ? 'Total maintenance' : 'Maintenance spend'}</p>
+      <section class="tile c-kpi" data-tile="spend"><p class="t-title">${S.range.key === 'all' ? 'Total maintenance' : 'Maintenance spend'}</p>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${r ? big(r.total) : '<small style="margin:0 4px 0 0">Rs</small>0'}</span>${r ? `<span class="pill o">+${esc(short(r.last.total))} last bill</span>` : ''}</div>
         <div class="dots" title="One-off repairs ${gross ? Math.round((oneOff / gross) * 100) : 0}%"><i style="--c:var(--orange);--w:${gross ? ((oneOff / gross) * 100).toFixed(1) : 0}%"></i></div>
         <p class="t-sub" style="margin-top:6px">${gross ? Math.round((oneOff / gross) * 100) + '% on one-off repairs' : 'No bills in this period'}</p></section>
-      <section class="tile c-kpi"><p class="t-title">Workshop visits</p>
+      <section class="tile c-kpi" data-tile="visits"><p class="t-title">Workshop visits</p>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${String(r ? r.visits.length : 0).padStart(2, '0')}</span><span class="pill g">${n(r ? r.oilVisits.length : 0)} services</span></div>
         <div class="dots"><i style="--c:var(--green);--w:${r ? ((r.oilVisits.length / r.visits.length) * 100).toFixed(1) : 0}%"></i></div>
         <p class="t-sub" style="margin-top:6px">${S.range.key === 'all' ? 'Since ' + fd(d.first.date) : esc(rangeLabel())}</p></section>
-      <section class="tile c-kpi"><p class="t-title">Open reminders</p>
+      <section class="tile c-kpi" data-tile="remind"><p class="t-title">Open reminders</p>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${String(openRem.length).padStart(2, '0')}</span>${urgent ? `<span class="pill r">${urgent} urgent</span>` : '<span class="pill g">All clear</span>'}</div>
         <div class="dots"><i style="--c:var(--red);--w:${((openRem.length / Math.max(1, rem.length)) * 100).toFixed(1)}%"></i></div>
         <p class="t-sub" style="margin-top:6px">${n(rem.length - openRem.length)} of ${n(rem.length)} completed</p></section>
-      </div>
 
-      <section class="tile c-rem" id="reminders"><div class="t-head"><div><p class="t-title">Reminders (${n(rem.length)})</p><p class="t-sub">Due dates and garage notes</p></div>
+      <section class="tile c-rem" id="reminders" data-tile="rem"><div class="t-head"><div><p class="t-title">Reminders (${n(rem.length)})</p><p class="t-sub">Due dates and garage notes</p></div>
         <a class="arrow" href="#${esc(v.id)}-info" aria-label="All follow-ups"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
         <ul class="rem">${rem.map((r) => `<li><span class="sw" style="background:${r.c}"></span><span><b>${esc(r.t)}</b><span class="s">${esc(r.s)}</span></span><span class="pill ${r.p[0]}">${esc(r.p[1])}</span></li>`).join('')}</ul></section>
 
-      <div class="c-dates">
-        <section class="tile dt click" id="lastSvc" tabindex="0" role="button" aria-label="Open the last visit"><span class="lbl">Last visit</span><div><div class="when">${fd(d.last.date)}</div><div class="ago">${n(lastVisitAgo)} days ago · ${esc(short(d.last.total))}</div></div></section>
-        <section class="tile dt"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div></div></section>
-      </div>
+        <section class="tile dt click" id="lastSvc" data-tile="last" tabindex="0" role="button" aria-label="Open the last visit"><span class="lbl">Last visit</span><div><div class="when">${fd(d.last.date)}</div><div class="ago">${n(lastVisitAgo)} days ago · ${esc(short(d.last.total))}</div></div></section>
+        <section class="tile dt" data-tile="next"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div></div></section>
 
-      <section class="tile c-gauge" id="interval"><div class="t-head"><div><p class="t-title">Service interval</p><p class="t-sub">Since the last oil change</p></div>
+      <section class="tile c-gauge" id="interval" data-tile="interval"><div class="t-head"><div><p class="t-title">Service interval</p><p class="t-sub">Since the last oil change</p></div>
         <select class="sel" id="gMode" aria-label="Reading"><option value="recorded" ${S.gaugeMode === 'recorded' ? 'selected' : ''}>Recorded</option><option value="estimate" ${S.gaugeMode === 'estimate' ? 'selected' : ''}>Today (est.)</option></select></div>
         <div class="gauge" id="gauge"></div></section>
 
-      <section class="tile c-pace" id="pace"><div class="t-head"><div><p class="t-title">Driving pace</p><p class="t-sub">Average per year</p></div></div>
+      <section class="tile c-pace" id="pace" data-tile="pace"><div class="t-head"><div><p class="t-title">Driving pace</p><p class="t-sub">Average per year</p></div></div>
         <div class="gauge" id="paceGauge"><div class="g-read"><div class="d" style="color:var(--muted)">${paceDelta >= 0 ? '+' : ''}${paceDelta.toFixed(1)}%</div><div class="v">${(d.kmYear / 1000).toFixed(1)}<small>K km/yr</small></div><div class="s">last 12 months: ${(yrRate / 1000).toFixed(1)}K</div></div></div></section>
 
-      <section class="tile c-odo" id="odoTile"><div class="t-head"><div><p class="t-title">Odometer</p><p class="t-sub">Last reading ${fd(d.last.date)}</p></div>
+      <section class="tile c-odo" id="odoTile" data-tile="odo"><div class="t-head"><div><p class="t-title">Odometer</p><p class="t-sub">Last reading ${fd(d.last.date)}</p></div>
         <a class="arrow" href="#${esc(v.id)}-costs" aria-label="Odometer chart"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
         <div class="map" id="map"><span class="cap">Est. ${n(d.estNow)} km today</span></div></section>
     </div>
@@ -503,10 +678,11 @@
       <div class="jobs">${r ? r.visits.slice(-3).reverse().map(jobCard).join('') : '<div class="tile"><p class="hint" style="margin:0">No workshop visits in this period. Pick a wider range above.</p></div>'}</div></section>`;
 
     bindJobs(el);
+    bindLayout($('.bento', el));
     const sel = $('#vehSel'); sel.addEventListener('change', () => { location.hash = sel.value; });
     const cyc = (k) => { location.hash = vs[(vi + k + vs.length) % vs.length].id; };
     if ($('#vPrev')) { $('#vPrev').addEventListener('click', () => cyc(-1)); $('#vNext').addEventListener('click', () => cyc(1)); }
-    const lv = $('#lastSvc'); const openLast = () => openVisit(d.last.id);
+    const lv = $('#lastSvc'); const openLast = () => { if (!S.editing) openVisit(d.last.id); };
     lv.addEventListener('click', openLast); lv.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLast(); } });
     $('#gMode').addEventListener('change', (e) => { S.gaugeMode = e.target.value; drawInterval($('#gauge')); });
     chart($('#gauge'), drawInterval);
