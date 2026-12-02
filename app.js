@@ -29,8 +29,47 @@
   const catC = (c) => CATS[c] || '#888';
   const TABS = [['overview', 'Overview'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['docs', 'Documents'], ['info', 'Vehicle info']];
 
-  const S = { garage: null, cache: {}, v: null, tab: 'overview', f: { q: '', type: '', year: '', cat: '', comp: '' }, open: new Set(), lb: { list: [], i: 0 } };
+  const S = { range: { key: 'all', from: '', to: '' }, garage: null, cache: {}, v: null, tab: 'overview', f: { q: '', type: '', year: '', cat: '', comp: '' }, open: new Set(), lb: { list: [], i: 0 } };
   let observers = [];
+
+  /* ---------- date range ---------- */
+  const RANGES = [['all', 'All time'], ['year', 'This year'], ['month', 'This month'], ['week', 'This week'], ['custom', 'Custom range']];
+  const iso = (dt) => dt.toISOString().slice(0, 10);
+  const todayISO = () => { const t = new Date(); return iso(new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()))); };
+  function loadRange() { try { const r = JSON.parse(localStorage.getItem('sb-range') || 'null'); if (r && RANGES.some((x) => x[0] === r.key)) return r; } catch (e) { /* storage unavailable */ } return { key: 'all', from: '', to: '' }; }
+  function saveRange() { try { localStorage.setItem('sb-range', JSON.stringify(S.range)); } catch (e) { /* storage unavailable */ } }
+  function bounds() {
+    const t = new Date(), today = todayISO(), k = S.range.key;
+    if (k === 'year') return [t.getFullYear() + '-01-01', today];
+    if (k === 'month') return [iso(new Date(Date.UTC(t.getFullYear(), t.getMonth(), 1))), today];
+    if (k === 'week') { const dow = (t.getDay() + 6) % 7; return [iso(new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate() - dow))), today]; }
+    if (k === 'custom') return [S.range.from || null, S.range.to || null];
+    return [null, null];
+  }
+  const inRange = (s) => { const [a, b] = bounds(); return (!a || s >= a) && (!b || s <= b); };
+  function rangeLabel() { const [a, b] = bounds(); if (!a && !b) return 'All records'; return (a ? fd(a) : 'First record') + ' – ' + (b ? fd(b) : 'today'); }
+  function rangeDerive(v) { const vis = v.visits.filter((x) => inRange(x.date)); return vis.length ? derive({ ...v, visits: vis }) : null; }
+  function rangeBar() {
+    const k = S.range.key, r = S.v && S.v.r, cnt = r ? r.visits.length : 0;
+    return `<div class="rangebar" id="rangeBar"><div class="seg" role="group" aria-label="Date range">${RANGES.map(([key, l]) => `<button type="button" data-range="${key}" aria-pressed="${k === key}">${esc(l)}</button>`).join('')}</div>
+      ${k === 'custom' ? `<div class="custom"><label>From <input class="input date" type="date" id="rFrom" value="${esc(S.range.from || '')}" max="${todayISO()}"></label><label>To <input class="input date" type="date" id="rTo" value="${esc(S.range.to || '')}"></label><button type="button" class="pill-btn primary" id="rApply">Apply</button></div>` : ''}
+      <span class="range-label">${esc(rangeLabel())} · ${cnt ? n(cnt) + ' visit' + (cnt === 1 ? '' : 's') : 'no visits'}</span></div>`;
+  }
+  function bindRange() {
+    $$('[data-range]').forEach((b) => b.addEventListener('click', () => {
+      const key = b.dataset.range;
+      if (key === 'custom') S.range = { key, from: S.range.from || S.v.d.first.date, to: S.range.to || todayISO() };
+      else S.range = { ...S.range, key };
+      saveRange(); renderVehicle();
+    }));
+    const ap = $('#rApply');
+    if (ap) ap.addEventListener('click', () => {
+      let f = $('#rFrom').value, t = $('#rTo').value;
+      if (f && t && f > t) [f, t] = [t, f];
+      S.range = { key: 'custom', from: f, to: t }; saveRange(); renderVehicle();
+    });
+  }
+  S.range = loadRange();
 
   /* ---------- data ---------- */
   async function getJSON(url) {
@@ -199,7 +238,10 @@
     disconnect();
     const title = S.tab === 'overview' ? greeting() : (NAV.find((x) => x[0] === S.tab) || ['', ''])[1];
     const sub = S.tab === 'overview' ? `Here is your ${v.model}'s service book.` : `${v.year} ${v.make} ${v.model} · ${v.plate.province} ${v.plate.number}`;
-    $('#main').innerHTML = hello(title, sub) + '<div id="view"></div>';
+    S.v.r = rangeDerive(v);
+    const withRange = ['overview', 'history', 'parts', 'costs', 'docs'].includes(S.tab);
+    $('#main').innerHTML = hello(title, sub) + (withRange ? rangeBar() : '') + '<div id="view"></div>';
+    if (withRange) bindRange();
     document.title = v.plate.number + ' · Service Book';
     ({ overview: vOverview, history: vHistory, parts: vParts, costs: vCosts, docs: vDocs, info: vInfo })[S.tab]($('#view'));
   }
@@ -222,7 +264,8 @@
   function vOverview(el) {
     const v = S.v, d = v.d;
     const vs = S.garage.vehicles, vi = vs.findIndex((x) => x.id === v.id);
-    const items = d.visits.flatMap((x) => x.items);
+    const r = v.r;
+    const items = r ? r.visits.flatMap((x) => x.items) : [];
     const routine = new Set(['Oil & filters', 'Service labour']);
     const gross = d3.sum(items.filter((i) => i.kind !== 'Discount'), (i) => i.amount);
     const oneOff = d3.sum(items.filter((i) => i.kind !== 'Discount' && !routine.has(i.category) && i.category !== 'Tyres & wheels'), (i) => i.amount);
@@ -250,14 +293,14 @@
           <span class="odo-pill"><small>ODO · ${fd(d.last.date)}</small>${n(d.last.km)}</span></div>
       </section>
 
-      <section class="tile c-kpi"><p class="t-title">Spent on record</p>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${big(d.total)}</span><span class="pill o">+${esc(short(d.last.total))} last bill</span></div>
-        <div class="dots" title="One-off repairs ${Math.round((oneOff / gross) * 100)}%"><i style="--c:var(--orange);width:${((oneOff / gross) * 100).toFixed(1)}%"></i></div>
-        <p class="t-sub" style="margin-top:6px">${Math.round((oneOff / gross) * 100)}% on one-off repairs</p></section>
+      <section class="tile c-kpi"><p class="t-title">Spent${S.range.key === 'all' ? ' on record' : ''}</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${r ? big(r.total) : '<small style="margin:0 4px 0 0">Rs</small>0'}</span>${r ? `<span class="pill o">+${esc(short(r.last.total))} last bill</span>` : ''}</div>
+        <div class="dots" title="One-off repairs ${gross ? Math.round((oneOff / gross) * 100) : 0}%"><i style="--c:var(--orange);width:${gross ? ((oneOff / gross) * 100).toFixed(1) : 0}%"></i></div>
+        <p class="t-sub" style="margin-top:6px">${gross ? Math.round((oneOff / gross) * 100) + '% on one-off repairs' : 'No bills in this period'}</p></section>
       <section class="tile c-kpi"><p class="t-title">Workshop visits</p>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${String(d.visits.length).padStart(2, '0')}</span><span class="pill g">${n(d.oilVisits.length)} services</span></div>
-        <div class="dots"><i style="--c:var(--green);width:${((d.oilVisits.length / d.visits.length) * 100).toFixed(1)}%"></i></div>
-        <p class="t-sub" style="margin-top:6px">Since ${fd(d.first.date)}</p></section>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${String(r ? r.visits.length : 0).padStart(2, '0')}</span><span class="pill g">${n(r ? r.oilVisits.length : 0)} services</span></div>
+        <div class="dots"><i style="--c:var(--green);width:${r ? ((r.oilVisits.length / r.visits.length) * 100).toFixed(1) : 0}%"></i></div>
+        <p class="t-sub" style="margin-top:6px">${S.range.key === 'all' ? 'Since ' + fd(d.first.date) : esc(rangeLabel())}</p></section>
       <section class="tile c-kpi"><p class="t-title">Open reminders</p>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${String(openRem.length).padStart(2, '0')}</span>${urgent ? `<span class="pill r">${urgent} urgent</span>` : '<span class="pill g">All clear</span>'}</div>
         <div class="dots"><i style="--c:var(--red);width:${((openRem.length / Math.max(1, rem.length)) * 100).toFixed(1)}%"></i></div>
@@ -274,7 +317,7 @@
       <section class="tile c-pace" id="pace"><div class="t-head"><div><p class="t-title">Driving pace</p><p class="t-sub">Average per year</p></div></div>
         <div class="gauge" id="paceGauge"><div class="g-read"><div class="d" style="color:var(--muted)">${paceDelta >= 0 ? '+' : ''}${paceDelta.toFixed(1)}%</div><div class="v">${(d.kmYear / 1000).toFixed(1)}<small>K km/yr</small></div><div class="s">last 12 months: ${(yrRate / 1000).toFixed(1)}K</div></div></div></section>
 
-      <section class="tile c-cost" id="cost"><div class="t-head"><div><p class="t-title">Maintenance cost</p><p class="t-sub">By year, before discounts</p></div>
+      <section class="tile c-cost" id="cost"><div class="t-head"><div><p class="t-title">Maintenance cost</p><p class="t-sub">${S.range.key === 'all' ? 'By year' : 'By month'}, before discounts</p></div>
         <a class="arrow" href="#${esc(v.id)}-costs" aria-label="Cost details"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
         <div class="legend"><span><span class="sw" style="background:var(--orange)"></span>Repairs</span><span><span class="sw" style="background:#f5b82e"></span>Tyres</span><span><span class="sw" style="background:var(--green)"></span>Servicing</span></div>
         <div class="fig" id="figCost" style="min-height:230px"></div></section>
@@ -289,8 +332,8 @@
         <div class="map" id="map"><span class="cap">Est. ${n(d.estNow)} km today</span></div></section>
     </div>
 
-    <section class="sec"><div class="t-head"><div><h2>Latest visits</h2><p class="hint">Open one to see every part and job on the bill.</p></div><a class="pill-btn" href="#${esc(v.id)}-history">All ${n(d.visits.length)} visits</a></div>
-      <div class="jobs">${d.visits.slice(-3).reverse().map(jobCard).join('')}</div></section>`;
+    <section class="sec"><div class="t-head"><div><h2>Latest visits</h2><p class="hint">${S.range.key === 'all' ? 'Open one to see every part and job on the bill.' : esc(rangeLabel())}</p></div><a class="pill-btn" href="#${esc(v.id)}-history">${r ? 'All ' + n(r.visits.length) + ' visits' : 'Service history'}</a></div>
+      <div class="jobs">${r ? r.visits.slice(-3).reverse().map(jobCard).join('') : '<div class="tile"><p class="hint" style="margin:0">No workshop visits in this period. Pick a wider range above.</p></div>'}</div></section>`;
 
     bindJobs(el);
     const sel = $('#vehSel'); sel.addEventListener('change', () => { location.hash = sel.value; });
@@ -342,26 +385,34 @@
   }
 
   function drawCost(el) {
-    const d = S.v.d, W = el.clientWidth, H = el.clientHeight, m = { t: 10, r: 6, b: 24, l: 34 };
+    const d = S.v.r, W = el.clientWidth, H = el.clientHeight, m = { t: 10, r: 6, b: 24, l: 34 };
+    if (!d) { el.innerHTML = '<p class="hint" style="padding:30px 0;text-align:center">No spending in this period.</p>'; return; }
+    const [ra, rb] = bounds();
+    const byMonth = S.range.key !== 'all';
+    const start = ra || d.first.date, end = rb || d.last.date;
+    const keys = byMonth ? d3.utcMonths(d3.utcMonth.floor(pd(start)), d3.utcMonth.offset(d3.utcMonth.floor(pd(end)), 1)).map((x) => iso(x).slice(0, 7)) : d.years;
+    const keyOf = (s) => (byMonth ? s.slice(0, 7) : s.slice(0, 4));
+    const lab = (k) => (byMonth ? MON[+k.slice(5) - 1] + (keys.length > 12 || k.slice(0, 4) !== String(new Date().getFullYear()) ? ' ’' + k.slice(2, 4) : '') : k);
     const groups = [['Servicing', 'var(--green)'], ['Tyres', '#f5b82e'], ['Repairs', 'var(--orange)']];
     const grp = (i) => (i.category === 'Oil & filters' || i.category === 'Service labour' ? 'Servicing' : i.category === 'Tyres & wheels' ? 'Tyres' : 'Repairs');
-    const data = d.years.map((y) => {
-      const its = d.visits.filter((v) => v.date.startsWith(y)).flatMap((v) => v.items).filter((i) => i.kind !== 'Discount');
+    const data = keys.map((y) => {
+      const its = d.visits.filter((v) => keyOf(v.date) === y).flatMap((v) => v.items).filter((i) => i.kind !== 'Discount');
       return { y, vals: groups.map(([g]) => d3.sum(its.filter((i) => grp(i) === g), (i) => i.amount)) };
     });
-    const svg = svgIn(el, 'Maintenance cost by year');
-    const x = d3.scaleBand().domain(d.years).range([m.l, W - m.r]).padding(0.25);
-    const y = d3.scaleSqrt().domain([0, d3.max(data, (o) => d3.max(o.vals)) * 1.05]).range([H - m.b, m.t]);
+    const svg = svgIn(el, 'Maintenance cost by ' + (byMonth ? 'month' : 'year'));
+    const x = d3.scaleBand().domain(keys).range([m.l, W - m.r]).padding(0.25);
+    const y = d3.scaleSqrt().domain([0, (d3.max(data, (o) => d3.max(o.vals)) || 1) * 1.05]).range([H - m.b, m.t]);
+    const every = Math.max(1, Math.ceil(keys.length / Math.max(1, Math.floor((W - m.l) / 44))));
     const ticks = [0, 10000, 50000, 150000, 400000].filter((t) => t <= y.domain()[1]);
     svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l - 6},0)`).call(d3.axisLeft(y).tickValues(ticks).tickFormat((t) => (t ? t / 1000 + 'k' : '0')).tickSize(0));
-    svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b + 4})`).call(d3.axisBottom(x).tickSize(0));
+    svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b + 4})`).call(d3.axisBottom(x).tickSize(0).tickValues(keys.filter((k, i) => i % every === 0)).tickFormat(lab));
     const sub = d3.scaleBand().domain(groups.map((g) => g[0])).range([0, x.bandwidth()]).padding(0.3);
     const g = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (o) => `translate(${x(o.y)},0)`);
     const bars = g.selectAll('g').data((o) => o.vals.map((val, i) => ({ val, i, y: o.y }))).join('g');
     bars.append('line').attr('x1', (b) => sub(groups[b.i][0]) + sub.bandwidth() / 2).attr('x2', (b) => sub(groups[b.i][0]) + sub.bandwidth() / 2)
       .attr('y1', y(0)).attr('y2', (b) => y(b.val)).style('stroke', (b) => groups[b.i][1]).style('stroke-width', 2.2).style('stroke-linecap', 'round').style('stroke-dasharray', '0.1 4.2');
     bars.append('rect').attr('x', (b) => sub(groups[b.i][0]) - 3).attr('width', sub.bandwidth() + 6).attr('y', m.t).attr('height', H - m.t - m.b).style('fill', 'transparent')
-      .on('pointermove', (ev, b) => showTip(ev, groups[b.i][0] + ' · ' + b.y, [rs(b.val)])).on('pointerleave', closeTip);
+      .on('pointermove', (ev, b) => showTip(ev, groups[b.i][0] + ' · ' + (byMonth ? MON[+b.y.slice(5) - 1] + ' ' + b.y.slice(0, 4) : b.y), [rs(b.val)])).on('pointerleave', closeTip);
   }
 
   function drawMap(el) {
@@ -394,6 +445,7 @@
   /* ---------- history ---------- */
   function matches(x) {
     const f = S.f;
+    if (!inRange(x.date)) return false;
     if (f.type && x.type !== f.type) return false;
     if (f.year && x.date.slice(0, 4) !== f.year) return false;
     if (f.cat && !x.items.some((i) => i.category === f.cat)) return false;
@@ -423,7 +475,7 @@
     const upd = () => {
       const rows = d.visits.filter(matches).slice().reverse();
       $('#fCount').textContent = (f.comp ? 'Item: ' + f.comp + ' · ' : '') + rows.length + ' of ' + d.visits.length + ' visits · ' + rs(d3.sum(rows, (x) => x.total));
-      $('#jobList').innerHTML = rows.length ? rows.map(jobCard).join('') : '<p class="empty">No visits match. Try clearing the filters.</p>';
+      $('#jobList').innerHTML = rows.length ? rows.map(jobCard).join('') : (S.range.key !== 'all' ? '<p class="empty">No visits in ' + esc(rangeLabel()) + '. Pick a wider range above.</p>' : '<p class="empty">No visits match. Try clearing the filters.</p>');
       bindJobs($('#jobList'));
       redrawAll();
     };
@@ -515,7 +567,8 @@
 
   /* ---------- costs ---------- */
   function vCosts(el) {
-    const v = S.v, d = v.d;
+    const v = S.v, d = v.r;
+    if (!d) { el.innerHTML = '<section class="sec"><div class="tile"><p class="hint" style="margin:0">No bills in this period. Pick a wider range above.</p></div></section>'; return; }
     const items = d.visits.flatMap((x) => x.items);
     const byCat = Array.from(d3.rollup(items.filter((i) => i.kind !== 'Discount'), (r) => d3.sum(r, (i) => i.amount), (i) => i.category)).filter((r) => r[1] > 0).sort((a, b) => b[1] - a[1]);
     const byType = Array.from(d3.rollup(d.visits, (r) => [d3.sum(r, (x) => x.total), r.length], (x) => x.type)).sort((a, b) => b[1][0] - a[1][0]);
@@ -524,14 +577,14 @@
     const top = d.visits.slice().sort((a, b) => b.total - a.total).slice(0, 5);
     const bars = (rows, color, maxV) => rows.map(([k, val, extra]) => `<button type="button" class="bar-row" data-k="${esc(k)}"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="width:${((val / maxV) * 100).toFixed(1)}%;background:radial-gradient(circle,${color(k)} 1.6px,transparent 2px) 0 50%/7px 12px repeat-x"></span></span><span class="bar-val">${short(val)}${extra ? ' · ' + esc(extra) : ''}</span></button>`).join('');
     el.innerHTML = `<section class="sec"><div class="kpis">
-        <div class="tile kpi"><div class="l">Spent on record</div><div class="v">${rs(d.total)}</div><div class="s">after ${rs(disc)} in discounts</div></div>
-        <div class="tile kpi"><div class="l">Cost per km</div><div class="v">Rs ${nf2.format(d.perKm)}</div><div class="s">${kmS(d.first.km)} → ${kmS(d.last.km)}</div></div>
+        <div class="tile kpi"><div class="l">Spent${S.range.key === 'all' ? ' on record' : ''}</div><div class="v">${rs(d.total)}</div><div class="s">after ${rs(disc)} in discounts</div></div>
+        <div class="tile kpi"><div class="l">Cost per km</div><div class="v">${d.perKm ? 'Rs ' + nf2.format(d.perKm) : '—'}</div><div class="s">${d.perKm ? kmS(d.first.km) + ' → ' + kmS(d.last.km) : 'Needs two visits in the period'}</div></div>
         <div class="tile kpi"><div class="l">Average general service</div><div class="v">${gs.length ? rs(d3.mean(gs, (x) => x.total)) : '—'}</div><div class="s">${n(gs.length)} oil-and-filter-only visits</div></div>
         <div class="tile kpi"><div class="l">Biggest single bill</div><div class="v">${rs(top[0].total)}</div><div class="s">${esc(top[0].summary)}</div></div>
       </div></section>
       <section class="sec"><h2>Spending by year</h2><p class="hint">Split by area of the car, before discounts. Point at a block for its amount.</p><div class="legend">${Object.keys(CATS).map((c) => `<span class="pill"><span class="sw" style="background:${catC(c)}"></span>${esc(c)}</span>`).join('')}</div><div class="tile"><div class="fig" id="figYears" style="min-height:300px"></div></div></section>
       <section class="sec grid2">
-        <div><h2>By area of the car</h2><p class="hint">Click an area to see its visits.</p><div class="tile bars" id="catBars">${bars(byCat, catC, byCat[0][1])}</div></div>
+        <div><h2>By area of the car</h2><p class="hint">Click an area to see its visits.</p><div class="tile bars" id="catBars">${byCat.length ? bars(byCat, catC, byCat[0][1]) : '<p class="hint" style="margin:0">Nothing to show.</p>'}</div></div>
         <div><h2>By visit type</h2><p class="hint">Total and number of visits.</p><div class="tile bars" id="typeBars">${bars(byType.map(([k, [t, c]]) => [k, t, c + (c === 1 ? ' visit' : ' visits')]), typeC, byType[0][1][0])}</div>
           <h2 style="margin-top:22px">Biggest bills</h2><div class="tile scroll"><table class="tbl"><tbody>${top.map((x) => `<tr class="click" data-visit="${esc(x.id)}"><td>${fd(x.date)}</td><td>${esc(x.summary)}</td><td class="num">${n(x.total)}</td></tr>`).join('')}</tbody></table></div></div>
       </section>
@@ -545,7 +598,8 @@
 
   /* ---------- documents ---------- */
   function vDocs(el) {
-    const docs = S.v.documents;
+    const docs = S.v.documents.filter((x) => inRange(x.date));
+    if (!docs.length) { el.innerHTML = '<section class="sec"><h2>Documents</h2><div class="tile"><p class="hint" style="margin:0">No documents dated in this period.</p></div></section>'; return; }
     const kinds = Array.from(new Set(docs.map((x) => x.kind)));
     el.innerHTML = `<section class="sec"><h2>Documents</h2><p class="hint">${n(docs.length)} files: ${esc(kinds.join(', '))}. Click one to read it.</p>
       <div class="docs">${docs.map((x, i) => `<button class="doc" type="button" data-i="${i}"><img src="${esc(x.image)}" alt="" loading="lazy"><div><b>${esc(x.title)}</b><span>${fd(x.date)} · ${esc(x.kind)}</span></div></button>`).join('')}</div></section>`;
@@ -609,15 +663,18 @@
   const xAxis = (g, x, W) => g.call(d3.axisBottom(x).ticks(W < 520 ? 4 : Math.floor(W / 100)).tickSizeOuter(0));
 
   function drawTimeline(el) {
-    const d = S.v.d, W = el.clientWidth, H = el.clientHeight, m = { t: 18, r: 16, b: 26, l: 46 };
+    const d0 = S.v.d, W = el.clientWidth, H = el.clientHeight, m = { t: 18, r: 16, b: 26, l: 46 };
+    const d = { ...d0, visits: d0.visits.filter((x) => inRange(x.date)) };
+    if (!d.visits.length) { el.innerHTML = '<p class="hint" style="padding:40px 0;text-align:center">No visits in this period.</p>'; return; }
+    const [ra, rb] = bounds();
     const svg = svgIn(el, 'Cost of each visit over time');
-    const x = d3.scaleUtc().domain(timeDomain(d)).range([m.l, W - m.r]);
+    const x = d3.scaleUtc().domain(ra || rb ? [ra ? pd(ra) : d3.utcMonth.offset(pd(d.visits[0].date), -1), rb ? d3.utcDay.offset(pd(rb), 1) : d3.utcMonth.offset(pd(d.visits[d.visits.length - 1].date), 1)] : timeDomain(d0)).range([m.l, W - m.r]);
     const y = d3.scaleSqrt().domain([0, d3.max(d.visits, (v) => v.total) * 1.08]).range([H - m.b, m.t]);
     const ticks = [10000, 50000, 100000, 250000, 500000].filter((t) => t < y.domain()[1]);
     svg.append('g').attr('class', 'grid').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
     svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(ticks).tickFormat((t) => t / 1000 + 'K').tickSize(0)).call((g) => g.select('.domain').remove());
     svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`).call((g) => xAxis(g, x, W));
-    if (d.due && d.due.date) {
+    if (d.due && d.due.date && x(pd(d.due.date)) <= W - m.r && x(pd(d.due.date)) >= m.l) {
       const xx = x(pd(d.due.date));
       svg.append('line').attr('x1', xx).attr('x2', xx).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--red)').style('stroke-dasharray', '4 3');
       svg.append('text').attr('class', 'lab-m').attr('x', xx - 6).attr('y', m.t + 2).attr('text-anchor', 'end').text('Service due by date');
@@ -657,13 +714,13 @@
     });
     const r = d3.scaleSqrt().domain([0, d3.max(pts, (p) => p.amt) || 1]).range([4.5, 13]);
     svg.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (p) => x(pd(p.v.date))).attr('cy', (p) => m.t + yi.get(p.comp) * rowH + rowH / 2).attr('r', (p) => r(p.amt))
-      .style('fill', (p) => catC(p.list[0].category)).style('fill-opacity', 0.85).style('stroke', 'var(--tile)').style('stroke-width', 1.5).style('cursor', 'pointer')
+      .style('fill', (p) => catC(p.list[0].category)).style('fill-opacity', 0.85).style('stroke', 'var(--tile)').style('stroke-width', 1.5).style('cursor', 'pointer').style('opacity', (p) => (inRange(p.v.date) ? 1 : 0.12))
       .on('pointermove', (ev, p) => showTip(ev, p.comp + ' · ' + fd(p.v.date), [...p.list.map((i) => i.item + ' — ' + (i.amount ? rs(i.amount) : 'no charge')), kmS(p.v.km)]))
       .on('pointerleave', closeTip).on('click', (ev, p) => { closeTip(); openVisit(p.v.id); });
   }
 
   function drawYears(el) {
-    const d = S.v.d, W = el.clientWidth, H = el.clientHeight, m = { t: 14, r: 12, b: 26, l: 48 };
+    const d = S.v.r || S.v.d, W = el.clientWidth, H = el.clientHeight, m = { t: 14, r: 12, b: 26, l: 48 };
     const items = d.visits.flatMap((v) => v.items.map((i) => ({ ...i, year: v.date.slice(0, 4) }))).filter((i) => i.kind !== 'Discount' && i.amount > 0);
     const cats = Object.keys(CATS);
     const data = d.years.map((yr) => { const o = { year: yr }; cats.forEach((c) => (o[c] = d3.sum(items.filter((i) => i.year === yr && i.category === c), (i) => i.amount))); return o; });

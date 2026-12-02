@@ -57,6 +57,18 @@ svg{display:block}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ic[aria-current=page]{background:radial-gradient(circle at 50% 60%,#5a2a16,#2a1a12 70%)}}
 .ic-label{font-size:14px;color:var(--muted);margin-left:6px}
 
+/* date range pills */
+.rangebar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 18px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:999px;background:var(--tile);border:1px solid var(--edge);box-shadow:var(--shadow)}
+.seg button{border:0;background:none;cursor:pointer;min-height:38px;padding:0 16px;border-radius:999px;font-size:14px;color:var(--muted);white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--orange);color:#fff;box-shadow:0 6px 16px rgb(242 102 47/.3)}
+.custom{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.custom label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.input.date{flex:none;width:auto;height:42px;padding:0 14px}
+.range-label{font-size:14px;color:var(--muted);margin-left:auto}
+@media (max-width:600px){.seg{border-radius:22px}.seg button{padding:0 12px}.range-label{margin-left:0;width:100%}}
+
 /* tiles */
 .tile{background:var(--tile);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--shadow);padding:20px 22px;position:relative}
 .t-title{font-size:17px;font-weight:400;margin:0}
