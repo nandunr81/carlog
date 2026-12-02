@@ -73,7 +73,7 @@ svg{display:block}
 .custom{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
 .custom label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .input.date{flex:none;width:auto;height:32px;padding:0 10px;font-size:13px}
-.range-label{font-size:12px;color:var(--muted)}
+.range-label{font-size:12px;color:var(--muted);align-self:flex-end;text-align:right}
 @media (max-width:600px){.seg{border-radius:20px}.seg button{padding:0 10px}}
 
 /* tiles */
@@ -334,7 +334,7 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 @media (max-width:720px){
   .topbar{grid-template-columns:minmax(0,1fr)}
   .tb-right{justify-self:stretch;grid-row:3}
-  .rangebar{align-items:center}.seg,.custom{justify-content:center}
+  .rangebar{align-items:flex-end}.seg,.custom{justify-content:flex-end}
   .icons{justify-content:flex-start;overflow-x:auto;padding-bottom:4px}
 }
 @media print{.icons,.toolbar,.lightbox,.carousel,.zoom{display:none}body{background:#fff}}
