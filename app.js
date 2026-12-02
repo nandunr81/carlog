@@ -160,21 +160,22 @@
     info: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2v.1"/>',
     docs: '<path d="M6.5 3h7.5l4 4v14h-11.5z"/><path d="M14 3v4h4M9.5 12h5M9.5 16h5"/>',
   };
-  const NAV = [['overview', 'Overview'], ['garage', 'Garage'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['info', 'Vehicle info & follow-ups'], ['docs', 'Documents']];
+  const NAV = [['overview', 'Overview'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['info', 'Vehicle info & follow-ups'], ['docs', 'Documents']];
   const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 
   const NAV_SHORT = { overview: 'Overview', garage: 'Garage', history: 'History', parts: 'Parts', costs: 'Costs', info: 'Follow-ups', docs: 'Docs' };
-  function hello(title, sub) {
+  function hello(title, sub, right = '') {
     const vid = S.v ? S.v.id : S.garage.vehicles[0] && S.garage.vehicles[0].id;
-    const cur = S.v ? S.tab : 'garage';
+    const cur = S.v ? S.tab : '';
     const links = NAV.map(([k, l]) => {
-      const href = k === 'garage' ? '#garage' : vid ? '#' + (k === 'overview' ? vid : vid + '-' + k) : '#garage';
+      const href = vid ? '#' + (k === 'overview' ? vid : vid + '-' + k) : '#garage';
       return `<a class="nav-i" href="${esc(href)}" title="${esc(l)}" ${cur === k ? 'aria-current="page"' : ''}><span class="ic">${icon(k)}</span><small>${esc(NAV_SHORT[k])}</small></a>`;
     }).join('');
     return `<header class="topbar">
-      <a class="brand" href="#garage" aria-label="Service Book, garage"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="58 18" stroke-linecap="round" transform="rotate(130 16 16)"/><path d="M16 16 L23.5 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/></svg></a>
+      <div class="tb-left"><a class="brand" href="#${esc(vid || 'garage')}" aria-label="Home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="58 18" stroke-linecap="round" transform="rotate(130 16 16)"/><path d="M16 16 L23.5 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/></svg></a>
+        <div class="greet"><b>${esc(title)}</b><span>${esc(sub)}</span></div></div>
       <nav class="icons" aria-label="Sections">${links}</nav>
-      <div class="greet"><b>${esc(title)}</b><span>${esc(sub)}</span></div></header>`;
+      <div class="tb-right">${right}</div></header>`;
   }
   function greeting() {
     const h = new Date().getHours();
@@ -244,7 +245,7 @@
     const sub = `${v.year} ${v.make} ${v.model} · ${v.plate.province} ${v.plate.number}`;
     S.v.r = rangeDerive(v);
     const withRange = ['overview', 'history', 'parts', 'costs', 'docs'].includes(S.tab);
-    $('#main').innerHTML = hello(title, sub) + (withRange ? rangeBar() : '') + '<div id="view"></div>';
+    $('#main').innerHTML = hello(title, sub, withRange ? rangeBar() : '') + '<div id="view"></div>';
     if (withRange) bindRange();
     document.title = v.plate.number + ' · Service Book';
     ({ overview: vOverview, history: vHistory, parts: vParts, costs: vCosts, docs: vDocs, info: vInfo })[S.tab]($('#view'));
@@ -289,7 +290,6 @@
         <div class="t-head"><div><h2 class="hero-name">${esc(v.make)} ${esc(v.model)}</h2><p class="t-sub">${esc(v.year)} · ${esc(v.fuel)} · ${esc(v.model_code)}</p></div>
           <select class="sel" id="vehSel" aria-label="Choose vehicle">${vs.map((x) => `<option value="${esc(x.id)}" ${x.id === v.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
         <div class="hero-car" id="heroCar">
-          <div class="zoom"><button class="round" type="button" id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button class="round" type="button" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button></div>
           ${carArt(v)}
         </div>
       <div class="hero-cost" id="cost"><div class="t-head"><div><p class="t-title">Maintenance cost</p><p class="t-sub">${S.range.key === 'all' ? 'By year' : 'By month'}, before discounts</p></div>
@@ -320,17 +320,17 @@
         <a class="arrow" href="#${esc(v.id)}-info" aria-label="All follow-ups"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
         <ul class="rem">${rem.map((r) => `<li><span class="sw" style="background:${r.c}"></span><span><b>${esc(r.t)}</b><span class="s">${esc(r.s)}</span></span><span class="pill ${r.p[0]}">${esc(r.p[1])}</span></li>`).join('')}</ul></section>
 
+      <div class="c-dates">
+        <section class="tile dt click" id="lastSvc" tabindex="0" role="button" aria-label="Open the last visit"><span class="lbl">Last visit</span><div><div class="when">${fd(d.last.date)}</div><div class="ago">${n(lastVisitAgo)} days ago · ${esc(short(d.last.total))}</div></div></section>
+        <section class="tile dt"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div></div></section>
+      </div>
+
       <section class="tile c-gauge" id="interval"><div class="t-head"><div><p class="t-title">Service interval</p><p class="t-sub">Since the last oil change</p></div>
         <select class="sel" id="gMode" aria-label="Reading"><option value="recorded" ${S.gaugeMode === 'recorded' ? 'selected' : ''}>Recorded</option><option value="estimate" ${S.gaugeMode === 'estimate' ? 'selected' : ''}>Today (est.)</option></select></div>
         <div class="gauge" id="gauge"></div></section>
 
       <section class="tile c-pace" id="pace"><div class="t-head"><div><p class="t-title">Driving pace</p><p class="t-sub">Average per year</p></div></div>
         <div class="gauge" id="paceGauge"><div class="g-read"><div class="d" style="color:var(--muted)">${paceDelta >= 0 ? '+' : ''}${paceDelta.toFixed(1)}%</div><div class="v">${(d.kmYear / 1000).toFixed(1)}<small>K km/yr</small></div><div class="s">last 12 months: ${(yrRate / 1000).toFixed(1)}K</div></div></div></section>
-
-      <div class="c-dates">
-        <section class="tile dt click" id="lastSvc" tabindex="0" role="button" aria-label="Open the last visit"><span class="lbl">Last visit</span><div><div class="when">${fd(d.last.date)}</div><div class="ago">${n(lastVisitAgo)} days ago · ${esc(short(d.last.total))}</div></div></section>
-        <section class="tile dt"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div></div></section>
-      </div>
 
       <section class="tile c-odo" id="odoTile"><div class="t-head"><div><p class="t-title">Odometer</p><p class="t-sub">Last reading ${fd(d.last.date)}</p></div>
         <a class="arrow" href="#${esc(v.id)}-costs" aria-label="Odometer chart"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
@@ -344,9 +344,6 @@
     const sel = $('#vehSel'); sel.addEventListener('change', () => { location.hash = sel.value; });
     const cyc = (k) => { location.hash = vs[(vi + k + vs.length) % vs.length].id; };
     if ($('#vPrev')) { $('#vPrev').addEventListener('click', () => cyc(-1)); $('#vNext').addEventListener('click', () => cyc(1)); }
-    let z = 1; const car = $('#heroCar .car-art');
-    const zoom = (k) => { z = Math.min(1.5, Math.max(0.8, z + k)); car.style.transform = `scale(${z})`; };
-    $('#zIn').addEventListener('click', () => zoom(0.1)); $('#zOut').addEventListener('click', () => zoom(-0.1));
     const lv = $('#lastSvc'); const openLast = () => openVisit(d.last.id);
     lv.addEventListener('click', openLast); lv.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLast(); } });
     $('#gMode').addEventListener('change', (e) => { S.gaugeMode = e.target.value; drawInterval($('#gauge')); });
@@ -415,7 +412,7 @@
     const g = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (o) => `translate(${x(o.y)},0)`);
     const bars = g.selectAll('g').data((o) => o.vals.map((val, i) => ({ val, i, y: o.y }))).join('g');
     bars.append('line').attr('x1', (b) => sub(groups[b.i][0]) + sub.bandwidth() / 2).attr('x2', (b) => sub(groups[b.i][0]) + sub.bandwidth() / 2)
-      .attr('y1', y(0)).attr('y2', (b) => y(b.val)).style('stroke', (b) => groups[b.i][1]).style('stroke-width', 2.2).style('stroke-linecap', 'round').style('stroke-dasharray', '0.1 4.2');
+      .attr('y1', y(0)).attr('y2', (b) => y(b.val)).style('stroke', (b) => groups[b.i][1]).style('stroke-width', 4).style('stroke-linecap', 'round').style('stroke-dasharray', '0.1 6');
     bars.append('rect').attr('x', (b) => sub(groups[b.i][0]) - 3).attr('width', sub.bandwidth() + 6).attr('y', m.t).attr('height', H - m.t - m.b).style('fill', 'transparent')
       .on('pointermove', (ev, b) => showTip(ev, groups[b.i][0] + ' · ' + (byMonth ? MON[+b.y.slice(5) - 1] + ' ' + b.y.slice(0, 4) : b.y), [rs(b.val)])).on('pointerleave', closeTip);
   }
@@ -685,7 +682,7 @@
       svg.append('text').attr('class', 'lab-m').attr('x', xx - 6).attr('y', m.t + 2).attr('text-anchor', 'end').text('Service due by date');
     }
     const g = svg.append('g').selectAll('g').data(d.visits).join('g').style('cursor', 'pointer').style('opacity', (v) => (matches(v) ? 1 : 0.15));
-    g.append('line').attr('x1', (v) => x(pd(v.date))).attr('x2', (v) => x(pd(v.date))).attr('y1', y(0)).attr('y2', (v) => y(v.total)).style('stroke', (v) => typeC(v.type)).style('stroke-width', 2.4).style('stroke-linecap', 'round').style('stroke-dasharray', '0.1 4.4');
+    g.append('line').attr('x1', (v) => x(pd(v.date))).attr('x2', (v) => x(pd(v.date))).attr('y1', y(0)).attr('y2', (v) => y(v.total)).style('stroke', (v) => typeC(v.type)).style('stroke-width', 4).style('stroke-linecap', 'round').style('stroke-dasharray', '0.1 6');
     g.append('circle').attr('cx', (v) => x(pd(v.date))).attr('cy', (v) => y(v.total)).attr('r', 5).style('fill', (v) => typeC(v.type)).style('stroke', 'var(--tile)').style('stroke-width', 2);
     g.append('rect').attr('x', (v) => x(pd(v.date)) - 10).attr('y', m.t).attr('width', 20).attr('height', H - m.t - m.b).style('fill', 'transparent');
     g.on('pointermove', (ev, v) => showTip(ev, fd(v.date) + ' · ' + rs(v.total), [v.summary, v.type + ' · ' + kmS(v.km)])).on('pointerleave', closeTip).on('click', (ev, v) => { closeTip(); openVisit(v.id); });
