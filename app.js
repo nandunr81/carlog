@@ -65,6 +65,18 @@
   setInterval(() => { if (themePref() === 'auto') applyTheme(); }, 60000);
   addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
 
+  /* ---------- smooth scrolling (Lenis) ---------- */
+  // Wheel and trackpad scrolling eases to a stop. Touch scrolling stays native. Off for reduced motion.
+  let lenis = null;
+  function initLenis() {
+    if (lenis || !window.Lenis || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    lenis = new window.Lenis({ autoRaf: true, lerp: 0.1, smoothWheel: true, wheelMultiplier: 1, allowNestedScroll: true });
+  }
+  const scrollLock = (on) => { if (lenis) { if (on) lenis.stop(); else lenis.start(); } };
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
+    if (e.matches && lenis) { lenis.destroy(); lenis = null; } else if (!e.matches) initLenis();
+  });
+
   /* ---------- motion helpers ---------- */
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let firstVisit = true;
@@ -137,12 +149,12 @@
     RM.view = d3.utcMonth.floor(wideCal() ? d3.utcMonth.offset(base, -1) : base);
     clearTimeout(RM.timer);
     renderRM();
-    m.hidden = false; m.getBoundingClientRect(); m.classList.add('open');
+    m.hidden = false; m.getBoundingClientRect(); m.classList.add('open'); scrollLock(true);
     const f = $('.day.start', m) || $('.day.today', m) || $('.day', m); if (f) f.focus();
   }
   function closeRangeModal() {
     const m = rmEl();
-    m.classList.remove('open');
+    m.classList.remove('open'); scrollLock(false);
     RM.timer = setTimeout(() => { m.hidden = true; }, reduceMotion() ? 0 : 170);
     if (RM.ret && document.contains(RM.ret)) RM.ret.focus();
   }
@@ -179,7 +191,7 @@
     const recYears = new Set((S.v ? S.v.visits : []).map((x) => x.date.slice(0, 4)));
     const vy = RM.view.getUTCFullYear(), vm = RM.view.getUTCMonth();
     const sel = RM.start ? fd(RM.start) + ' – ' + (RM.end ? fd(RM.end) : 'pick an end date') : 'Pick a start date';
-    m.innerHTML = `<div class="rm-panel">
+    m.innerHTML = `<div class="rm-panel" data-lenis-prevent>
       <div class="rm-head"><div><h2 id="rmTitle">Custom range</h2><p class="hint">Days with a workshop visit have an orange dot.</p></div>
         <div class="rm-nav"><select class="sel sm" id="rmMonth" aria-label="Month">${MON.map((m, i) => `<option value="${i}" ${i === vm ? 'selected' : ''}>${m}</option>`).join('')}</select><select class="sel sm" id="rmYear" aria-label="Year">${years.slice().reverse().map((y) => `<option ${y === vy ? 'selected' : ''}>${y}</option>`).join('')}</select><button type="button" class="round" data-step="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="round" data-step="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
       <div class="rm-presets">${presets.map(([l, a, b]) => `<button type="button" class="pill-btn" data-a="${a}" data-b="${b}">${esc(l)}</button>`).join('')}</div>
@@ -873,7 +885,7 @@
     if (S.tab !== 'history') { S.f = { q: '', type: '', year: '', cat: '', comp: '' }; go('history'); setTimeout(() => scrollToJob(id), 120); }
     else { vHistory($('#view')); scrollToJob(id); }
   }
-  function scrollToJob(id) { const el = $(`.job[data-id="${CSS.escape(id)}"]`); if (el) { el.scrollIntoView({ block: 'center' }); $('.job-head', el).focus({ preventScroll: true }); } }
+  function scrollToJob(id) { const el = $(`.job[data-id="${CSS.escape(id)}"]`); if (el) { if (lenis) lenis.scrollTo(el, { offset: -Math.max(80, (innerHeight - el.offsetHeight) / 2), duration: 0.9 }); else el.scrollIntoView({ block: 'center' }); $('.job-head', el).focus({ preventScroll: true }); } }
 
   function typeLegend() {
     return `<div class="legend" id="typeLegend">${Object.keys(TYPES).map((t) => `<button type="button" data-type="${esc(t)}" aria-pressed="${S.f.type === t}"><span class="sw" style="background:${typeC(t)}"></span>${esc(t)}</button>`).join('')}</div>`;
@@ -1282,6 +1294,7 @@
     S.lb = { list, i: Math.max(0, i) }; lbReturn = document.activeElement;
     clearTimeout(lbTimer); lb.hidden = false; showLB();
     lb.getBoundingClientRect(); lb.classList.add('open'); $('#lbClose').focus();
+    scrollLock(true);
   }
   function showLB() {
     const it = S.lb.list[S.lb.i];
@@ -1290,6 +1303,7 @@
     $('.lb-body').scrollTop = 0;
   }
   function closeLB() {
+    scrollLock(false);
     lb.classList.remove('open');
     lbTimer = setTimeout(() => { lb.hidden = true; }, reduceMotion() ? 0 : 170);
     if (lbReturn) lbReturn.focus();
@@ -1306,6 +1320,7 @@
 
   /* ---------- start ---------- */
   async function boot() {
+    initLenis();
     try { S.garage = await getJSON('data/garage.json'); }
     catch (e) { $('#main').innerHTML = '<p class="empty">Could not load data/garage.json. If you opened index.html straight from disk, serve the folder instead (for example with GitHub Pages).</p>'; return; }
     addEventListener('hashchange', route);
