@@ -58,6 +58,11 @@ svg{display:block}
 .nav-i[aria-current=page]{color:var(--orange)}
 .ic{width:30px;height:30px;display:grid;place-items:center;color:currentColor}
 .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.theme-btn{display:inline-flex;align-items:center;gap:6px;margin-left:6px;min-height:30px;padding:0 10px 0 8px;border-radius:999px;border:1px solid var(--faint);background:var(--tile);color:var(--muted);font-size:12px;cursor:pointer;transition:transform 160ms var(--ease-out),color 150ms ease,border-color 150ms ease}
+.theme-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.theme-btn:active{transform:scale(0.97)}
+@media (hover:hover) and (pointer:fine){.theme-btn:hover{color:var(--ink);border-color:var(--muted)}}
+.theme-switching *,.theme-switching *::before,.theme-switching *::after{transition:none !important}
 /* date range pills */
 .rangebar{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:0}
 .seg{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:4px;border-radius:999px;background:var(--tile);border:1px solid var(--edge);box-shadow:var(--shadow)}

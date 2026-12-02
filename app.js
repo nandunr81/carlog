@@ -32,6 +32,39 @@
   const S = { range: { key: 'all', from: '', to: '' }, garage: null, cache: {}, v: null, tab: 'overview', f: { q: '', type: '', year: '', cat: '', comp: '' }, open: new Set(), lb: { list: [], i: 0 } };
   let observers = [];
 
+  /* ---------- theme: auto (by time of day), light or dark ---------- */
+  const DARK_FROM = 18, DARK_UNTIL = 6; // dark from 6 pm to 6 am in Auto
+  const THEMES = ['auto', 'light', 'dark'];
+  function themePref() { try { const p = localStorage.getItem('sb-theme'); return THEMES.includes(p) ? p : 'auto'; } catch (e) { return 'auto'; } }
+  function themeFor(pref) { if (pref !== 'auto') return pref; const h = new Date().getHours(); return h >= DARK_FROM || h < DARK_UNTIL ? 'dark' : 'light'; }
+  function applyTheme() {
+    const root = document.documentElement, want = themeFor(themePref());
+    if (root.dataset.theme === want) return;
+    root.classList.add('theme-switching');          // swap colours in one frame, no staggered transitions
+    root.dataset.theme = want;
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+  }
+  function themeButton() {
+    const p = themePref();
+    const label = p === 'auto' ? `Theme: Auto (dark from ${DARK_FROM % 12} pm to ${DARK_UNTIL} am)` : 'Theme: ' + (p === 'light' ? 'Light' : 'Dark');
+    const ico = p === 'light' ? '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'
+      : p === 'dark' ? '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'
+      : '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>';
+    return `<button type="button" class="theme-btn" id="themeBtn" title="${esc(label)}" aria-label="${esc(label)}. Click to change"><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg><span>${esc(p === 'auto' ? 'Auto' : p === 'light' ? 'Light' : 'Dark')}</span></button>`;
+  }
+  function bindTheme() {
+    const b = $('#themeBtn'); if (!b) return;
+    b.addEventListener('click', () => {
+      const next = THEMES[(THEMES.indexOf(themePref()) + 1) % THEMES.length];
+      try { localStorage.setItem('sb-theme', next); } catch (e) { /* storage unavailable */ }
+      applyTheme();
+      b.outerHTML = themeButton(); bindTheme(); $('#themeBtn').focus();
+    });
+  }
+  applyTheme();
+  setInterval(() => { if (themePref() === 'auto') applyTheme(); }, 60000);
+  addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
+
   /* ---------- motion helpers ---------- */
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let firstVisit = true;
@@ -296,7 +329,7 @@
     }).join('');
     return `<header class="topbar">
       <div class="tb-left"><a class="brand" href="#${esc(vid || 'garage')}" aria-label="Home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="58 18" stroke-linecap="round" transform="rotate(130 16 16)"/><path d="M16 16 L23.5 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/></svg></a>
-        <div class="greet"><b>${esc(title)}</b><span>${esc(sub)}</span></div></div>
+        <div class="greet"><b>${esc(title)}</b><span>${esc(sub)}</span></div>${themeButton()}</div>
       <nav class="icons" aria-label="Sections"><span class="nav-ind" data-ind="nav" data-active="[aria-current=page]" aria-hidden="true"></span>${links}</nav>
       <div class="tb-right">${right}</div></header>`;
   }
@@ -327,7 +360,7 @@
     const nv = S.garage.vehicles.length;
     captureIndicators();
     $('#main').innerHTML = hello(greeting(), `Your garage · ${nv} vehicle${nv === 1 ? '' : 's'}`) + `<div class="fleet">${cards.join('')}</div>`;
-    placeIndicators();
+    placeIndicators(); bindTheme();
     document.title = 'Garage · Service Book';
   }
 
@@ -373,7 +406,7 @@
     captureIndicators();
     const intro = shouldIntro();
     $('#main').innerHTML = hello(title, sub, withRange ? rangeBar() : '') + `<div id="view"${intro ? ' class="intro"' : ''}></div>`;
-    placeIndicators();
+    placeIndicators(); bindTheme();
     if (withRange) bindRange();
     document.title = v.plate.number + ' · Service Book';
     ({ overview: vOverview, history: vHistory, parts: vParts, costs: vCosts, docs: vDocs, info: vInfo })[S.tab]($('#view'));
