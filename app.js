@@ -32,6 +32,33 @@
   const S = { range: { key: 'all', from: '', to: '' }, garage: null, cache: {}, v: null, tab: 'overview', f: { q: '', type: '', year: '', cat: '', comp: '' }, open: new Set(), lb: { list: [], i: 0 } };
   let observers = [];
 
+  /* ---------- motion helpers ---------- */
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let firstVisit = true;
+  try { firstVisit = !sessionStorage.getItem('sb-anim'); } catch (e) { /* storage unavailable */ }
+  const markAnimated = () => { firstVisit = false; try { sessionStorage.setItem('sb-anim', '1'); } catch (e) { /* storage unavailable */ } };
+  const shouldIntro = () => firstVisit && !reduceMotion();
+  S.ind = {};
+  // Remember where the sliding indicators were before a re-render, then glide them to the new spot.
+  function captureIndicators() {
+    $$('[data-ind]').forEach((el) => { S.ind[el.dataset.ind] = el.style.transform ? { t: el.style.transform, w: el.style.width } : null; });
+  }
+  function placeIndicators() {
+    $$('[data-ind]').forEach((ind) => {
+      const box = ind.parentElement, act = $(ind.dataset.active, box);
+      if (!act) { ind.style.opacity = '0'; return; }
+      const b = box.getBoundingClientRect(), a = act.getBoundingClientRect();
+      const kind = ind.dataset.ind;
+      const t = kind === 'nav' ? `translate(${a.left - b.left + a.width / 2 - 2}px, ${a.bottom - b.top - 2}px)` : `translate(${a.left - b.left}px, ${a.top - b.top}px)`;
+      const w = kind === 'nav' ? '4px' : a.width + 'px', h = kind === 'nav' ? '4px' : a.height + 'px';
+      const prev = S.ind[kind];
+      ind.style.transition = 'none';
+      if (prev && !reduceMotion()) { ind.style.transform = prev.t; ind.style.width = prev.w; ind.style.height = h; ind.getBoundingClientRect(); ind.style.transition = ''; }
+      ind.style.transform = t; ind.style.width = w; ind.style.height = h; ind.style.opacity = '1';
+    });
+  }
+  addEventListener('resize', () => { $$('[data-ind]').forEach((i) => { i.style.transition = 'none'; }); S.ind = {}; placeIndicators(); });
+
   /* ---------- date range ---------- */
   const RANGES = [['all', 'All time'], ['year', 'This year'], ['month', 'This month'], ['week', 'This week'], ['custom', 'Custom range']];
   const iso = (dt) => dt.toISOString().slice(0, 10);
@@ -51,7 +78,7 @@
   function rangeDerive(v) { const vis = v.visits.filter((x) => inRange(x.date)); return vis.length ? derive({ ...v, visits: vis }) : null; }
   function rangeBar() {
     const k = S.range.key, r = S.v && S.v.r, cnt = r ? r.visits.length : 0;
-    return `<div class="rangebar" id="rangeBar"><div class="seg" role="group" aria-label="Date range">${RANGES.map(([key, l]) => `<button type="button" data-range="${key}" aria-pressed="${k === key}">${esc(l)}</button>`).join('')}</div>
+    return `<div class="rangebar" id="rangeBar"><div class="seg" role="group" aria-label="Date range"><span class="seg-ind" data-ind="seg" data-active="[aria-pressed=true]" aria-hidden="true"></span>${RANGES.map(([key, l]) => `<button type="button" data-range="${key}" aria-pressed="${k === key}">${esc(l)}</button>`).join('')}</div>
       ${k === 'custom' ? `<div class="custom"><label>From <input class="input date" type="date" id="rFrom" value="${esc(S.range.from || '')}" max="${todayISO()}"></label><label>To <input class="input date" type="date" id="rTo" value="${esc(S.range.to || '')}"></label><button type="button" class="pill-btn primary" id="rApply">Apply</button></div>` : ''}
       <span class="range-label">${esc(rangeLabel())} · ${cnt ? n(cnt) + ' visit' + (cnt === 1 ? '' : 's') : 'no visits'}</span></div>`;
   }
@@ -174,7 +201,7 @@
     return `<header class="topbar">
       <div class="tb-left"><a class="brand" href="#${esc(vid || 'garage')}" aria-label="Home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="58 18" stroke-linecap="round" transform="rotate(130 16 16)"/><path d="M16 16 L23.5 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/></svg></a>
         <div class="greet"><b>${esc(title)}</b><span>${esc(sub)}</span></div></div>
-      <nav class="icons" aria-label="Sections">${links}</nav>
+      <nav class="icons" aria-label="Sections"><span class="nav-ind" data-ind="nav" data-active="[aria-current=page]" aria-hidden="true"></span>${links}</nav>
       <div class="tb-right">${right}</div></header>`;
   }
   function greeting() {
@@ -202,7 +229,9 @@
       <li>Fill in the vehicle details and its visits.</li><li>Add it to the list in <code>data/garage.json</code>.</li>
       <li>Put bill images in <code>bills/</code> and originals in <code>originals/</code>.</li></ol></div>`);
     const nv = S.garage.vehicles.length;
+    captureIndicators();
     $('#main').innerHTML = hello(greeting(), `Your garage · ${nv} vehicle${nv === 1 ? '' : 's'}`) + `<div class="fleet">${cards.join('')}</div>`;
+    placeIndicators();
     document.title = 'Garage · Service Book';
   }
 
@@ -245,10 +274,14 @@
     const sub = `${v.year} ${v.make} ${v.model} · ${v.plate.province} ${v.plate.number}`;
     S.v.r = rangeDerive(v);
     const withRange = ['overview', 'history', 'parts', 'costs', 'docs'].includes(S.tab);
-    $('#main').innerHTML = hello(title, sub, withRange ? rangeBar() : '') + '<div id="view"></div>';
+    captureIndicators();
+    const intro = shouldIntro();
+    $('#main').innerHTML = hello(title, sub, withRange ? rangeBar() : '') + `<div id="view"${intro ? ' class="intro"' : ''}></div>`;
+    placeIndicators();
     if (withRange) bindRange();
     document.title = v.plate.number + ' · Service Book';
     ({ overview: vOverview, history: vHistory, parts: vParts, costs: vCosts, docs: vDocs, info: vInfo })[S.tab]($('#view'));
+    if (intro) setTimeout(() => { markAnimated(); const vw = $('#view'); if (vw) vw.classList.remove('intro'); }, 1200);
   }
 
   /* ---------- overview (bento) ---------- */
@@ -304,15 +337,15 @@
       <div class="c-kpis">
       <section class="tile c-kpi"><p class="t-title">Spent${S.range.key === 'all' ? ' on record' : ''}</p>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${r ? big(r.total) : '<small style="margin:0 4px 0 0">Rs</small>0'}</span>${r ? `<span class="pill o">+${esc(short(r.last.total))} last bill</span>` : ''}</div>
-        <div class="dots" title="One-off repairs ${gross ? Math.round((oneOff / gross) * 100) : 0}%"><i style="--c:var(--orange);width:${gross ? ((oneOff / gross) * 100).toFixed(1) : 0}%"></i></div>
+        <div class="dots" title="One-off repairs ${gross ? Math.round((oneOff / gross) * 100) : 0}%"><i style="--c:var(--orange);--w:${gross ? ((oneOff / gross) * 100).toFixed(1) : 0}%"></i></div>
         <p class="t-sub" style="margin-top:6px">${gross ? Math.round((oneOff / gross) * 100) + '% on one-off repairs' : 'No bills in this period'}</p></section>
       <section class="tile c-kpi"><p class="t-title">Workshop visits</p>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${String(r ? r.visits.length : 0).padStart(2, '0')}</span><span class="pill g">${n(r ? r.oilVisits.length : 0)} services</span></div>
-        <div class="dots"><i style="--c:var(--green);width:${r ? ((r.oilVisits.length / r.visits.length) * 100).toFixed(1) : 0}%"></i></div>
+        <div class="dots"><i style="--c:var(--green);--w:${r ? ((r.oilVisits.length / r.visits.length) * 100).toFixed(1) : 0}%"></i></div>
         <p class="t-sub" style="margin-top:6px">${S.range.key === 'all' ? 'Since ' + fd(d.first.date) : esc(rangeLabel())}</p></section>
       <section class="tile c-kpi"><p class="t-title">Open reminders</p>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${String(openRem.length).padStart(2, '0')}</span>${urgent ? `<span class="pill r">${urgent} urgent</span>` : '<span class="pill g">All clear</span>'}</div>
-        <div class="dots"><i style="--c:var(--red);width:${((openRem.length / Math.max(1, rem.length)) * 100).toFixed(1)}%"></i></div>
+        <div class="dots"><i style="--c:var(--red);--w:${((openRem.length / Math.max(1, rem.length)) * 100).toFixed(1)}%"></i></div>
         <p class="t-sub" style="margin-top:6px">${n(rem.length - openRem.length)} of ${n(rem.length)} completed</p></section>
       </div>
 
@@ -358,11 +391,12 @@
     if (!lo) { el.innerHTML = '<p class="hint">No general service on record.</p>'; return; }
     const since = S.gaugeMode === 'estimate' ? d.estNow - lo.km : d.last.km - lo.km;
     const pct = (since / d.interval) * 100;
+    const anim = !!el.closest('.intro');
     const N = 56, fill = Math.round(Math.min(1, since / (d.interval * 2)) * N), half = N / 2;
     const dots = Array.from({ length: N }, (_, i) => {
       const a = (i / N) * Math.PI * 2 - Math.PI / 2, x = 50 + 46 * Math.cos(a), y = 50 + 46 * Math.sin(a);
       const col = i < fill ? (i < half ? 'var(--green)' : 'var(--red)') : 'var(--faint)';
-      return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.35" fill="${col}"/>`;
+      return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.35" fill="${col}"${anim ? ` class="pop" style="animation-delay:${Math.round(i * 11 + (i % 3) * 4)}ms"` : ''}/>`;
     }).join('');
     const ticks = Array.from({ length: 28 }, (_, i) => {
       const a = (i / 28) * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
@@ -376,10 +410,11 @@
 
   function drawPace(el) {
     const d = S.v.d, read = $('.g-read', el);
+    const anim = !!el.closest('.intro');
     const frac = Math.min(1, d.kmYear / 60000), N = 84, start = -Math.PI * 1.25, span = Math.PI * 1.5;
     const ticks = Array.from({ length: N }, (_, i) => {
       const a = start + (i / (N - 1)) * span, c = Math.cos(a), s = Math.sin(a), on = i / (N - 1) <= frac;
-      return `<line x1="${(50 + 40 * c).toFixed(2)}" y1="${(50 + 40 * s).toFixed(2)}" x2="${(50 + 46 * c).toFixed(2)}" y2="${(50 + 46 * s).toFixed(2)}" stroke="${on ? 'var(--orange)' : 'var(--faint)'}" stroke-opacity="${on ? (0.35 + 0.65 * (i / N)).toFixed(2) : 1}" stroke-width=".9" stroke-linecap="round"/>`;
+      return `<line x1="${(50 + 40 * c).toFixed(2)}" y1="${(50 + 40 * s).toFixed(2)}" x2="${(50 + 46 * c).toFixed(2)}" y2="${(50 + 46 * s).toFixed(2)}" stroke="${on ? 'var(--orange)' : 'var(--faint)'}" stroke-opacity="${on ? (0.35 + 0.65 * (i / N)).toFixed(2) : 1}" stroke-width=".9" stroke-linecap="round"${anim ? ` class="pop" style="animation-delay:${Math.round(i * 7)}ms"` : ''}/>`;
     }).join('');
     $$('svg', el).forEach((s) => s.remove());
     el.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 100 100" role="img" aria-label="About ${esc(n(d.kmYear))} km a year on a scale to 60,000">${ticks}</svg>`);
@@ -505,6 +540,7 @@
         <div><div class="job-title">${esc(x.summary)}</div>
           <div class="job-sub"><span class="pill"><span class="sw" style="background:${typeC(x.type)}"></span>${esc(x.type)}</span><span>${kmS(x.km)}</span><span>${esc(x.garage)}</span></div></div>
         <div class="job-amt">${rs(x.total)}${x.owner_parts ? `<small>${rs(x.paid_to_garage)} to garage + ${rs(x.owner_parts)} your parts</small>` : x.discount ? `<small>after ${rs(x.discount)} discount</small>` : ''}</div>
+        <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
       </button>
       <div class="job-body" ${open ? '' : 'hidden'}>
         <div class="job-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</div>
@@ -765,21 +801,30 @@
   /* ---------- lightbox ---------- */
   const lb = $('#lightbox');
   let lbReturn = null;
-  function openLB(list, i) { S.lb = { list, i: Math.max(0, i) }; lbReturn = document.activeElement; lb.hidden = false; showLB(); $('#lbClose').focus(); }
+  let lbTimer = 0;
+  function openLB(list, i) {
+    S.lb = { list, i: Math.max(0, i) }; lbReturn = document.activeElement;
+    clearTimeout(lbTimer); lb.hidden = false; showLB();
+    lb.getBoundingClientRect(); lb.classList.add('open'); $('#lbClose').focus();
+  }
   function showLB() {
     const it = S.lb.list[S.lb.i];
     $('#lbTitle').textContent = it.title; $('#lbSub').textContent = it.sub + ' · ' + (S.lb.i + 1) + ' of ' + S.lb.list.length;
     $('#lbImg').src = it.image; $('#lbImg').alt = it.title; $('#lbOrig').href = it.original;
     $('.lb-body').scrollTop = 0;
   }
-  function closeLB() { lb.hidden = true; if (lbReturn) lbReturn.focus(); }
+  function closeLB() {
+    lb.classList.remove('open');
+    lbTimer = setTimeout(() => { lb.hidden = true; }, reduceMotion() ? 0 : 170);
+    if (lbReturn) lbReturn.focus();
+  }
   const step = (k) => { S.lb.i = (S.lb.i + k + S.lb.list.length) % S.lb.list.length; showLB(); };
   $('#lbClose').addEventListener('click', closeLB);
   $('#lbPrev').addEventListener('click', () => step(-1));
   $('#lbNext').addEventListener('click', () => step(1));
   lb.addEventListener('click', (e) => { if (e.target === lb) closeLB(); });
   document.addEventListener('keydown', (e) => {
-    if (lb.hidden) return;
+    if (!lb.classList.contains('open')) return;
     if (e.key === 'Escape') closeLB(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
   });
 
