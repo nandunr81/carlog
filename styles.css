@@ -296,7 +296,13 @@ svg{display:block}
 .rm-head h2{margin:0;font-weight:500;font-size:18px}
 .rm-head .hint{margin:2px 0 0;font-size:13px}
 .rm-nav{display:flex;gap:6px}
+.rm-nav{align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .rm-nav .round{width:34px;height:34px}
+.sel.sm{min-height:34px;font-size:13px;padding:0 30px 0 12px;background-position:right 9px center;background-size:13px}
+.rm-years{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-6px 0 14px}
+.rm-years .lbl{font-size:12px;color:var(--muted);margin-right:2px}
+.rm-years .pill-btn{min-height:30px;padding:0 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.rm-years .pill-btn.on{background:var(--orange-soft);border-color:var(--orange);color:var(--orange)}
 .rm-presets{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
 .rm-presets .pill-btn{min-height:30px;padding:0 12px;font-size:13px}
 .rm-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}

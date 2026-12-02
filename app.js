@@ -139,12 +139,18 @@
     const months = wideCal() ? 2 : 1;
     const t = todayISO();
     const presets = [['Last 30 days', iso(d3.utcDay.offset(pd(t), -29)), t], ['Last 90 days', iso(d3.utcDay.offset(pd(t), -89)), t],
-      ['Last 12 months', iso(d3.utcDay.offset(d3.utcYear.offset(pd(t), -1), 1)), t], ['Last year', (new Date().getFullYear() - 1) + '-01-01', (new Date().getFullYear() - 1) + '-12-31']];
+      ['Last 12 months', iso(d3.utcDay.offset(d3.utcYear.offset(pd(t), -1), 1)), t]];
+    const thisYear = new Date().getFullYear();
+    const firstYear = Math.min(S.v && S.v.imported ? +S.v.imported.date.slice(0, 4) : thisYear, S.v ? +S.v.d.first.date.slice(0, 4) : thisYear);
+    const years = d3.range(firstYear, thisYear + 1);
+    const recYears = new Set((S.v ? S.v.visits : []).map((x) => x.date.slice(0, 4)));
+    const vy = RM.view.getUTCFullYear(), vm = RM.view.getUTCMonth();
     const sel = RM.start ? fd(RM.start) + ' – ' + (RM.end ? fd(RM.end) : 'pick an end date') : 'Pick a start date';
     m.innerHTML = `<div class="rm-panel">
       <div class="rm-head"><div><h2 id="rmTitle">Custom range</h2><p class="hint">Days with a workshop visit have an orange dot.</p></div>
-        <div class="rm-nav"><button type="button" class="round" data-step="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="round" data-step="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+        <div class="rm-nav"><select class="sel sm" id="rmMonth" aria-label="Month">${MON.map((m, i) => `<option value="${i}" ${i === vm ? 'selected' : ''}>${m}</option>`).join('')}</select><select class="sel sm" id="rmYear" aria-label="Year">${years.slice().reverse().map((y) => `<option ${y === vy ? 'selected' : ''}>${y}</option>`).join('')}</select><button type="button" class="round" data-step="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="round" data-step="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
       <div class="rm-presets">${presets.map(([l, a, b]) => `<button type="button" class="pill-btn" data-a="${a}" data-b="${b}">${esc(l)}</button>`).join('')}</div>
+      <div class="rm-years"><span class="lbl">Whole year</span>${years.filter((y) => recYears.has(String(y)) || y === thisYear).slice().reverse().map((y) => `<button type="button" class="pill-btn ${RM.start === y + '-01-01' && RM.end === (y === thisYear ? t : y + '-12-31') ? 'on' : ''}" data-a="${y}-01-01" data-b="${y === thisYear ? t : y + '-12-31'}">${y}</button>`).join('')}</div>
       <div class="rm-months">${Array.from({ length: months }, (_, i) => monthGrid(d3.utcMonth.offset(RM.view, i))).join('')}</div>
       <div class="rm-foot"><span class="rm-sel">${esc(sel)}</span>
         <div class="rm-actions"><button type="button" class="pill-btn" id="rmCancel">Cancel</button><button type="button" class="pill-btn primary" id="rmApply" ${RM.start ? '' : 'disabled'}>Apply</button></div></div></div>`;
@@ -164,7 +170,10 @@
     });
     $('.rm-months', m).addEventListener('pointerleave', () => $$('.day.preview', m).forEach((x) => x.classList.remove('preview')));
     $$('[data-step]', m).forEach((b) => b.addEventListener('click', () => { RM.view = d3.utcMonth.offset(RM.view, +b.dataset.step); renderRM(); $(`[data-step="${b.dataset.step}"]`, m).focus(); }));
-    $$('.rm-presets [data-a]', m).forEach((b) => b.addEventListener('click', () => { RM.start = b.dataset.a; RM.end = b.dataset.b; RM.view = d3.utcMonth.floor(wideCal() ? d3.utcMonth.offset(pd(RM.end), -1) : pd(RM.end)); renderRM(); }));
+    const jump = () => { RM.view = new Date(Date.UTC(+$('#rmYear', m).value, +$('#rmMonth', m).value, 1)); renderRM(); };
+    $('#rmMonth', m).addEventListener('change', () => { jump(); $('#rmMonth', m).focus(); });
+    $('#rmYear', m).addEventListener('change', () => { jump(); $('#rmYear', m).focus(); });
+    $$('.rm-presets [data-a], .rm-years [data-a]', m).forEach((b) => b.addEventListener('click', () => { RM.start = b.dataset.a; RM.end = b.dataset.b; RM.view = d3.utcMonth.floor(wideCal() ? d3.utcMonth.offset(pd(RM.end), -1) : pd(RM.end)); renderRM(); }));
     $('#rmCancel', m).addEventListener('click', closeRangeModal);
     $('#rmApply', m).addEventListener('click', () => {
       if (!RM.start) return;
