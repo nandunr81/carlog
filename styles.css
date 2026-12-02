@@ -9,7 +9,7 @@ LAYOUT: brand, greeting and round icon nav on top; a 12-column bento grid that f
   color-scheme:light dark;
   --bg:light-dark(#f3f1ee,#0c0f13);
   --glow:light-dark(#fbe3d4,#2a1a12);
-  --tile:light-dark(#fbfbfa,rgb(23 25 30/.8));
+  --tile:light-dark(#fbfbfa,rgba(50, 50, 52, 0.8));
   --tile-solid:light-dark(#fbfbfa,#17191e);
   --tile-2:light-dark(#f4f3f1,rgb(255 255 255/.05));
   --ink:light-dark(#1c1c1e,#eeeef0);
