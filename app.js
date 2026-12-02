@@ -292,6 +292,10 @@
           <div class="zoom"><button class="round" type="button" id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button class="round" type="button" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button></div>
           ${carArt(v)}
         </div>
+      <div class="hero-cost" id="cost"><div class="t-head"><div><p class="t-title">Maintenance cost</p><p class="t-sub">${S.range.key === 'all' ? 'By year' : 'By month'}, before discounts</p></div>
+        <a class="arrow" href="#${esc(v.id)}-costs" aria-label="Cost details"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
+        <div class="legend"><span><span class="sw" style="background:var(--orange)"></span>Repairs</span><span><span class="sw" style="background:#f5b82e"></span>Tyres</span><span><span class="sw" style="background:var(--green)"></span>Servicing</span></div>
+        <div class="fig" id="figCost" style="min-height:170px"></div></div>
         <div class="hero-foot">${plate(v.plate)}
           ${vs.length > 1 ? '' : '<!--'}<div class="carousel"><button class="round" type="button" id="vPrev" aria-label="Previous vehicle" ${vs.length < 2 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="round" type="button" id="vNext" aria-label="Next vehicle" ${vs.length < 2 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>${vs.length > 1 ? '' : '-->'}
           <span class="odo-pill"><small>ODO · ${fd(d.last.date)}</small>${n(d.last.km)}</span></div>
@@ -316,11 +320,6 @@
         <a class="arrow" href="#${esc(v.id)}-info" aria-label="All follow-ups"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
         <ul class="rem">${rem.map((r) => `<li><span class="sw" style="background:${r.c}"></span><span><b>${esc(r.t)}</b><span class="s">${esc(r.s)}</span></span><span class="pill ${r.p[0]}">${esc(r.p[1])}</span></li>`).join('')}</ul></section>
 
-      <div class="c-dates">
-        <section class="tile dt click" id="lastSvc" tabindex="0" role="button" aria-label="Open the last visit"><span class="lbl">Last visit</span><div><div class="when">${fd(d.last.date)}</div><div class="ago">${n(lastVisitAgo)} days ago · ${esc(short(d.last.total))}</div></div></section>
-        <section class="tile dt"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div></div></section>
-      </div>
-
       <section class="tile c-gauge" id="interval"><div class="t-head"><div><p class="t-title">Service interval</p><p class="t-sub">Since the last oil change</p></div>
         <select class="sel" id="gMode" aria-label="Reading"><option value="recorded" ${S.gaugeMode === 'recorded' ? 'selected' : ''}>Recorded</option><option value="estimate" ${S.gaugeMode === 'estimate' ? 'selected' : ''}>Today (est.)</option></select></div>
         <div class="gauge" id="gauge"></div></section>
@@ -328,10 +327,10 @@
       <section class="tile c-pace" id="pace"><div class="t-head"><div><p class="t-title">Driving pace</p><p class="t-sub">Average per year</p></div></div>
         <div class="gauge" id="paceGauge"><div class="g-read"><div class="d" style="color:var(--muted)">${paceDelta >= 0 ? '+' : ''}${paceDelta.toFixed(1)}%</div><div class="v">${(d.kmYear / 1000).toFixed(1)}<small>K km/yr</small></div><div class="s">last 12 months: ${(yrRate / 1000).toFixed(1)}K</div></div></div></section>
 
-      <section class="tile c-cost" id="cost"><div class="t-head"><div><p class="t-title">Maintenance cost</p><p class="t-sub">${S.range.key === 'all' ? 'By year' : 'By month'}, before discounts</p></div>
-        <a class="arrow" href="#${esc(v.id)}-costs" aria-label="Cost details"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
-        <div class="legend"><span><span class="sw" style="background:var(--orange)"></span>Repairs</span><span><span class="sw" style="background:#f5b82e"></span>Tyres</span><span><span class="sw" style="background:var(--green)"></span>Servicing</span></div>
-        <div class="fig" id="figCost" style="min-height:230px"></div></section>
+      <div class="c-dates">
+        <section class="tile dt click" id="lastSvc" tabindex="0" role="button" aria-label="Open the last visit"><span class="lbl">Last visit</span><div><div class="when">${fd(d.last.date)}</div><div class="ago">${n(lastVisitAgo)} days ago · ${esc(short(d.last.total))}</div></div></section>
+        <section class="tile dt"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div></div></section>
+      </div>
 
       <section class="tile c-odo" id="odoTile"><div class="t-head"><div><p class="t-title">Odometer</p><p class="t-sub">Last reading ${fd(d.last.date)}</p></div>
         <a class="arrow" href="#${esc(v.id)}-costs" aria-label="Odometer chart"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>

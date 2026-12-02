@@ -102,27 +102,39 @@ svg{display:block}
 .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
 .c-hero{grid-column:span 4;grid-row:span 2;display:flex;flex-direction:column;min-height:0}
 .c-kpis{grid-column:span 8;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.c-rem{grid-column:span 6}
-.c-dates{grid-column:span 2;display:grid;gap:16px}
-.c-gauge,.c-pace,.c-cost,.c-odo{grid-column:span 3}
-.c-rem .rem{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.c-rem{grid-column:span 4}
+.c-gauge,.c-pace{grid-column:span 2}
+.c-dates{grid-column:span 6;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.c-odo{grid-column:span 6}
+.c-rem .rem{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));max-height:340px;overflow:auto}
+.c-gauge .gauge,.c-pace .gauge{width:min(100%,170px);margin-top:14px}
+.c-gauge .g-read .v,.c-pace .g-read .v{font-size:30px}
+.c-gauge .g-read .d,.c-gauge .g-read .s,.c-pace .g-read .d,.c-pace .g-read .s{font-size:11px}
+.c-gauge .t-head,.c-pace .t-head{flex-wrap:wrap}
+.c-gauge .sel{min-height:30px;font-size:12px;padding:0 30px 0 12px;background-position:right 9px center;background-size:13px}
+.hero-cost{margin:6px 0 14px;padding-top:14px;border-top:1px dashed var(--faint)}
+.hero-cost .t-title{font-size:15px}
+.c-hero .odo-pill{font-size:13px;padding:5px 11px}
+.c-hero .odo-pill small{font-size:11px}
+.c-hero .plate{font-size:14px}
+.c-odo .map{min-height:160px}
+.c-dates .dt{min-height:0}
 @media (max-width:1180px){
   .bento{grid-template-columns:repeat(6,minmax(0,1fr))}
   .c-hero{grid-column:span 6;grid-row:auto}
-  .c-kpis,.c-rem{grid-column:span 6}
-  .c-dates{grid-column:span 6;grid-template-columns:1fr 1fr}
-  .c-gauge,.c-pace,.c-cost,.c-odo{grid-column:span 3}
+  .c-kpis,.c-rem,.c-dates,.c-odo{grid-column:span 6}
+  .c-gauge,.c-pace{grid-column:span 3}
 }
 @media (max-width:720px){
   .bento{grid-template-columns:minmax(0,1fr)}
-  .c-hero,.c-kpis,.c-rem,.c-dates,.c-gauge,.c-pace,.c-cost,.c-odo{grid-column:auto}
+  .c-hero,.c-kpis,.c-rem,.c-dates,.c-gauge,.c-pace,.c-odo{grid-column:auto}
   .c-kpis{grid-template-columns:minmax(0,1fr)}
 }
 
 /* hero */
 .hero-name{font-weight:400;font-size:clamp(22px,2vw,28px);line-height:1.1;margin:0;letter-spacing:-.01em}
-.hero-car{flex:1;display:grid;place-items:center;position:relative;padding:10px 0}
-.hero-car .car-art{width:min(100%,400px);height:auto;display:block}
+.hero-car{flex:1;display:grid;place-items:center;position:relative;padding:6px 0;min-height:150px}
+.hero-car .car-art{width:min(100%,300px);height:auto;display:block}
 .hero-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .carousel{display:flex;gap:6px;padding:4px;border-radius:999px;background:var(--tile);box-shadow:var(--shadow);border:1px solid var(--edge)}
 .carousel .round{width:34px;height:34px;border:0}
