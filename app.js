@@ -79,24 +79,111 @@
   function rangeBar() {
     const k = S.range.key, r = S.v && S.v.r, cnt = r ? r.visits.length : 0;
     return `<div class="rangebar" id="rangeBar"><div class="seg" role="group" aria-label="Date range"><span class="seg-ind" data-ind="seg" data-active="[aria-pressed=true]" aria-hidden="true"></span>${RANGES.map(([key, l]) => `<button type="button" data-range="${key}" aria-pressed="${k === key}">${esc(l)}</button>`).join('')}</div>
-      ${k === 'custom' ? `<div class="custom"><label>From <input class="input date" type="date" id="rFrom" value="${esc(S.range.from || '')}" max="${todayISO()}"></label><label>To <input class="input date" type="date" id="rTo" value="${esc(S.range.to || '')}"></label><button type="button" class="pill-btn primary" id="rApply">Apply</button></div>` : ''}
       <span class="range-label">${esc(rangeLabel())} · ${cnt ? n(cnt) + ' visit' + (cnt === 1 ? '' : 's') : 'no visits'}</span></div>`;
   }
   function bindRange() {
     $$('[data-range]').forEach((b) => b.addEventListener('click', () => {
       const key = b.dataset.range;
-      if (key === 'custom') S.range = { key, from: S.range.from || S.v.d.first.date, to: S.range.to || todayISO() };
-      else S.range = { ...S.range, key };
+      if (key === 'custom') { openRangeModal(b); return; }
+      S.range = { ...S.range, key };
       saveRange(); renderVehicle();
     }));
-    const ap = $('#rApply');
-    if (ap) ap.addEventListener('click', () => {
-      let f = $('#rFrom').value, t = $('#rTo').value;
-      if (f && t && f > t) [f, t] = [t, f];
-      S.range = { key: 'custom', from: f, to: t }; saveRange(); renderVehicle();
-    });
   }
   S.range = loadRange();
+
+  /* ---------- custom range calendar (centred popup) ---------- */
+  const RM = { start: null, end: null, view: null, ret: null, timer: 0 };
+  const rmEl = () => $('#rangeModal');
+  const wideCal = () => innerWidth >= 700;
+  function openRangeModal(trigger) {
+    const m = rmEl();
+    RM.ret = trigger || document.activeElement;
+    RM.start = S.range.key === 'custom' ? S.range.from || null : null;
+    RM.end = S.range.key === 'custom' ? S.range.to || null : null;
+    const base = pd(RM.end || RM.start || todayISO());
+    RM.view = d3.utcMonth.floor(wideCal() ? d3.utcMonth.offset(base, -1) : base);
+    clearTimeout(RM.timer);
+    renderRM();
+    m.hidden = false; m.getBoundingClientRect(); m.classList.add('open');
+    const f = $('.day.start', m) || $('.day.today', m) || $('.day', m); if (f) f.focus();
+  }
+  function closeRangeModal() {
+    const m = rmEl();
+    m.classList.remove('open');
+    RM.timer = setTimeout(() => { m.hidden = true; }, reduceMotion() ? 0 : 170);
+    if (RM.ret && document.contains(RM.ret)) RM.ret.focus();
+  }
+  function monthGrid(first) {
+    const visitDays = new Set((S.v ? S.v.visits : []).map((x) => x.date));
+    const today = todayISO();
+    const lead = (first.getUTCDay() + 6) % 7; // Monday first
+    const days = d3.utcDay.count(first, d3.utcMonth.offset(first, 1));
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push('<span class="day-pad"></span>');
+    for (let k = 0; k < days; k++) {
+      const dt = d3.utcDay.offset(first, k), s = iso(dt);
+      const cls = ['day'];
+      if (s === today) cls.push('today');
+      if (RM.start && s === RM.start) cls.push('start');
+      if (RM.end && s === RM.end) cls.push('end');
+      if (RM.start && RM.end && s > RM.start && s < RM.end) cls.push('in');
+      if (visitDays.has(s)) cls.push('visit');
+      cells.push(`<button type="button" class="${cls.join(' ')}" data-d="${s}" aria-label="${esc(fd(s))}${visitDays.has(s) ? ', workshop visit' : ''}" aria-pressed="${s === RM.start || s === RM.end}">${dt.getUTCDate()}</button>`);
+    }
+    return `<div class="cal"><div class="cal-title">${MON[first.getUTCMonth()]} ${first.getUTCFullYear()}</div>
+      <div class="cal-dow">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((x) => `<span>${x}</span>`).join('')}</div>
+      <div class="cal-grid">${cells.join('')}</div></div>`;
+  }
+  function renderRM() {
+    const m = rmEl();
+    const months = wideCal() ? 2 : 1;
+    const t = todayISO();
+    const presets = [['Last 30 days', iso(d3.utcDay.offset(pd(t), -29)), t], ['Last 90 days', iso(d3.utcDay.offset(pd(t), -89)), t],
+      ['Last 12 months', iso(d3.utcDay.offset(d3.utcYear.offset(pd(t), -1), 1)), t], ['Last year', (new Date().getFullYear() - 1) + '-01-01', (new Date().getFullYear() - 1) + '-12-31']];
+    const sel = RM.start ? fd(RM.start) + ' – ' + (RM.end ? fd(RM.end) : 'pick an end date') : 'Pick a start date';
+    m.innerHTML = `<div class="rm-panel">
+      <div class="rm-head"><div><h2 id="rmTitle">Custom range</h2><p class="hint">Days with a workshop visit have an orange dot.</p></div>
+        <div class="rm-nav"><button type="button" class="round" data-step="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="round" data-step="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+      <div class="rm-presets">${presets.map(([l, a, b]) => `<button type="button" class="pill-btn" data-a="${a}" data-b="${b}">${esc(l)}</button>`).join('')}</div>
+      <div class="rm-months">${Array.from({ length: months }, (_, i) => monthGrid(d3.utcMonth.offset(RM.view, i))).join('')}</div>
+      <div class="rm-foot"><span class="rm-sel">${esc(sel)}</span>
+        <div class="rm-actions"><button type="button" class="pill-btn" id="rmCancel">Cancel</button><button type="button" class="pill-btn primary" id="rmApply" ${RM.start ? '' : 'disabled'}>Apply</button></div></div></div>`;
+    $$('.day', m).forEach((b) => {
+      b.addEventListener('click', () => {
+        const s = b.dataset.d;
+        if (!RM.start || RM.end) { RM.start = s; RM.end = null; }
+        else if (s < RM.start) { RM.end = RM.start; RM.start = s; }
+        else RM.end = s;
+        renderRM(); const f = $(`.day[data-d="${s}"]`, m); if (f) f.focus();
+      });
+      b.addEventListener('pointerenter', () => {
+        if (!RM.start || RM.end) return;
+        const s = b.dataset.d, [lo, hi] = s < RM.start ? [s, RM.start] : [RM.start, s];
+        $$('.day', m).forEach((x) => x.classList.toggle('preview', x.dataset.d > lo && x.dataset.d < hi));
+      });
+    });
+    $('.rm-months', m).addEventListener('pointerleave', () => $$('.day.preview', m).forEach((x) => x.classList.remove('preview')));
+    $$('[data-step]', m).forEach((b) => b.addEventListener('click', () => { RM.view = d3.utcMonth.offset(RM.view, +b.dataset.step); renderRM(); $(`[data-step="${b.dataset.step}"]`, m).focus(); }));
+    $$('.rm-presets [data-a]', m).forEach((b) => b.addEventListener('click', () => { RM.start = b.dataset.a; RM.end = b.dataset.b; RM.view = d3.utcMonth.floor(wideCal() ? d3.utcMonth.offset(pd(RM.end), -1) : pd(RM.end)); renderRM(); }));
+    $('#rmCancel', m).addEventListener('click', closeRangeModal);
+    $('#rmApply', m).addEventListener('click', () => {
+      if (!RM.start) return;
+      S.range = { key: 'custom', from: RM.start, to: RM.end || RM.start };
+      saveRange(); renderVehicle();
+      RM.ret = $('[data-range=custom]'); closeRangeModal();
+    });
+  }
+  rmEl().addEventListener('click', (e) => { if (e.target === rmEl()) closeRangeModal(); });
+  document.addEventListener('keydown', (e) => {
+    const m = rmEl();
+    if (!m.classList.contains('open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeRangeModal(); return; }
+    if (e.key === 'Tab') { // keep focus inside the popup
+      const f = $$('button:not([disabled])', m); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
 
   /* ---------- data ---------- */
   async function getJSON(url) {
@@ -182,7 +269,7 @@
     overview: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
     garage: '<path d="M3 15l1.7-5a2 2 0 0 1 1.9-1.4h10.8a2 2 0 0 1 1.9 1.4L21 15v3H3z"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/><path d="M3 15h18"/>',
     history: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.3-3.3a6 6 0 0 1-7.9 7.9l-6.3 6.3a2.1 2.1 0 0 1-3-3l6.3-6.3a6 6 0 0 1 7.9-7.9z"/>',
-    parts: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+    parts: '<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><circle cx="12" cy="12" r="3.3"/>',
     costs: '<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>',
     info: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2v.1"/>',
     docs: '<path d="M6.5 3h7.5l4 4v14h-11.5z"/><path d="M14 3v4h4M9.5 12h5M9.5 16h5"/>',
@@ -221,7 +308,7 @@
         <div class="t-head"><div><p class="t-title">${esc(v.make)} ${esc(v.model)}</p><p class="t-sub">${esc(v.year)} · ${esc(v.fuel)}</p></div><span class="pill ${st.pill}">${esc(st.text)}</span></div>
         ${carArt(v, 'car')}
         <div class="t-head">${plate(v.plate)}<span class="odo-pill"><small>ODO</small>${n(d.last.km)}</span></div>
-        <dl><div><dt>Last visit</dt><dd>${fd(d.last.date)}</dd></div><div><dt>Spent on record</dt><dd>${rs(d.total)}</dd></div>
+        <dl><div><dt>Last visit</dt><dd>${fd(d.last.date)}</dd></div><div><dt>Maintenance spend</dt><dd>${rs(d.total)}</dd></div>
         <div><dt>Visits</dt><dd>${n(d.visits.length)}</dd></div><div><dt>Open follow-ups</dt><dd>${n(d.openAdv.length)}</dd></div></dl></a>`);
     }
     cards.push(`<div class="tile vcard add"><p class="t-title">Add a vehicle</p>
@@ -335,7 +422,7 @@
       </section>
 
       <div class="c-kpis">
-      <section class="tile c-kpi"><p class="t-title">Spent${S.range.key === 'all' ? ' on record' : ''}</p>
+      <section class="tile c-kpi"><p class="t-title">${S.range.key === 'all' ? 'Total maintenance' : 'Maintenance spend'}</p>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${r ? big(r.total) : '<small style="margin:0 4px 0 0">Rs</small>0'}</span>${r ? `<span class="pill o">+${esc(short(r.last.total))} last bill</span>` : ''}</div>
         <div class="dots" title="One-off repairs ${gross ? Math.round((oneOff / gross) * 100) : 0}%"><i style="--c:var(--orange);--w:${gross ? ((oneOff / gross) * 100).toFixed(1) : 0}%"></i></div>
         <p class="t-sub" style="margin-top:6px">${gross ? Math.round((oneOff / gross) * 100) + '% on one-off repairs' : 'No bills in this period'}</p></section>
@@ -615,7 +702,7 @@
     const top = d.visits.slice().sort((a, b) => b.total - a.total).slice(0, 5);
     const bars = (rows, color, maxV) => rows.map(([k, val, extra]) => `<button type="button" class="bar-row" data-k="${esc(k)}"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="width:${((val / maxV) * 100).toFixed(1)}%;background:radial-gradient(circle,${color(k)} 1.6px,transparent 2px) 0 50%/7px 12px repeat-x"></span></span><span class="bar-val">${short(val)}${extra ? ' · ' + esc(extra) : ''}</span></button>`).join('');
     el.innerHTML = `<section class="sec"><div class="kpis">
-        <div class="tile kpi"><div class="l">Spent${S.range.key === 'all' ? ' on record' : ''}</div><div class="v">${rs(d.total)}</div><div class="s">after ${rs(disc)} in discounts</div></div>
+        <div class="tile kpi"><div class="l">${S.range.key === 'all' ? 'Total maintenance' : 'Maintenance spend'}</div><div class="v">${rs(d.total)}</div><div class="s">after ${rs(disc)} in discounts</div></div>
         <div class="tile kpi"><div class="l">Cost per km</div><div class="v">${d.perKm ? 'Rs ' + nf2.format(d.perKm) : '—'}</div><div class="s">${d.perKm ? kmS(d.first.km) + ' → ' + kmS(d.last.km) : 'Needs two visits in the period'}</div></div>
         <div class="tile kpi"><div class="l">Average general service</div><div class="v">${gs.length ? rs(d3.mean(gs, (x) => x.total)) : '—'}</div><div class="s">${n(gs.length)} oil-and-filter-only visits</div></div>
         <div class="tile kpi"><div class="l">Biggest single bill</div><div class="v">${rs(top[0].total)}</div><div class="s">${esc(top[0].summary)}</div></div>
@@ -648,20 +735,77 @@
   /* ---------- info ---------- */
   function vInfo(el) {
     const v = S.v, d = v.d, ins = v.insurance;
+    const now = Date.now();
+    const ago = (iso) => {
+      const days = Math.max(0, Math.round((now - pd(iso)) / DAY));
+      if (days < 45) return days + ' days';
+      const mo = Math.round(days / 30.44);
+      return mo < 12 ? mo + ' months' : (mo / 12).toFixed(1).replace(/\.0$/, '') + ' years';
+    };
+    // Build one list of follow-ups: the service due point, the insurance notice and every garage advisory.
+    const items = [];
+    if (d.due) {
+      const over = d.overdueRecorded > 0, likely = d.overdueEst > 0;
+      items.push({ group: over || likely ? 'now' : 'later', tone: over || likely ? 'r' : 'g', label: over ? 'Overdue' : likely ? 'Due now' : 'On track',
+        title: 'General service', meta: `Due at ${kmS(d.due.km)}${d.due.date ? ' or ' + fd(d.due.date) : ''}`,
+        detail: over ? `Car was at ${kmS(d.last.km)} on ${fd(d.last.date)}, ${kmS(d.overdueRecorded)} past the due point.` : `About ${kmS(Math.max(0, d.due.km - d.estNow))} to go at your usual pace.`,
+        action: 'Book a lube service: 0W-20 oil, oil filter, brake service.' });
+    }
+    if (ins) {
+      const expired = pd(ins.expiry) < now;
+      items.push({ group: expired ? 'now' : 'done', tone: expired ? 'a' : 'g', label: expired ? 'Check' : 'Current',
+        title: 'Insurance', meta: `${ins.insurer} · notice expired ${fd(ins.expiry)}`, detail: ins.note, action: expired ? 'Upload the current policy so its renewal date can be tracked.' : '' });
+    }
+    v.advisories.forEach((a) => {
+      const g = a.status === 'Open' ? 'now' : a.status === 'Ongoing' ? 'ongoing' : 'done';
+      items.push({ group: g, tone: g === 'now' ? 'o' : g === 'ongoing' ? 'a' : 'g', label: a.status === 'Done' ? 'Completed' : a.status,
+        title: a.text, meta: `Raised ${fd(a.raised)} at ${kmS(a.km)}${a.done ? ' · done ' + fd(a.done) : a.status === 'Open' ? ' · open for ' + ago(a.raised) : ''}`,
+        detail: a.note || '', action: '', visit: a.done ? null : a.raised });
+    });
+    const groups = [['now', 'Needs attention', 'Overdue items, open garage advice and documents to check.'], ['ongoing', 'Ongoing care', 'Habits the garage asked you to keep up.'], ['done', 'Completed', 'Advice a later bill shows was done.']];
+    const count = (g) => items.filter((x) => x.group === g).length;
+    const row = (x) => `<li class="fu tone-${x.tone}">
+        <span class="fu-dot" aria-hidden="true"></span>
+        <div class="fu-main"><div class="fu-top"><b>${esc(x.title)}</b><span class="pill ${x.tone}">${esc(x.label)}</span></div>
+          <div class="fu-meta">${esc(x.meta)}</div>
+          ${x.detail ? `<div class="fu-detail">${esc(x.detail)}</div>` : ''}
+          ${x.action ? `<div class="fu-action">${esc(x.action)}</div>` : ''}</div></li>`;
+    const section = ([g, title, hint]) => {
+      const list = items.filter((x) => x.group === g);
+      if (!list.length) return '';
+      const body = `<ul class="fu-list">${list.map(row).join('')}</ul>`;
+      return g === 'done'
+        ? `<details class="fu-group"><summary><span><b>${esc(title)}</b> <span class="fu-count">${n(list.length)}</span></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary><p class="hint">${esc(hint)}</p>${body}</details>`
+        : `<section class="fu-group"><div class="fu-head"><b>${esc(title)}</b> <span class="fu-count">${n(list.length)}</span></div><p class="hint">${esc(hint)}</p>${body}</section>`;
+    };
     const facts = [['Registration', v.plate.province + ' ' + v.plate.number], ['Make and model', `${v.make} ${v.model} (${v.model_code})`], ['Fuel', v.fuel], ['Year', v.year],
-      ['First registered', v.first_registered], ['Engine', v.engine], ['Chassis', v.chassis], ['Imported', `${fd(v.imported.date)} at ${kmS(v.imported.km)} (${v.imported.note})`],
+      ['First registered', v.first_registered], ['Engine', v.engine], ['Chassis', v.chassis], ['Imported', `${fd(v.imported.date)} at ${kmS(v.imported.km)}`],
       ['Tyres', v.tyre_size], ['Engine oil', v.oil_spec], ['Service interval', `${kmS(v.service_interval.km)} or ${v.service_interval.months} months`]];
-    el.innerHTML = `<section class="sec grid2">
-      <div><h2>Vehicle details</h2><div class="tile"><dl class="facts">${facts.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl></div></div>
-      <div><h2>Garages used</h2><div class="tile"><dl class="facts">${v.garages.map((g) => `<dt>${esc(g.name)}</dt><dd>${esc(g.address)}<span class="hint" style="display:block">${esc(g.note)} · ${n(d.visits.filter((x) => x.garage.startsWith(g.name.split(' ')[0])).length)} visits</span></dd>`).join('')}</dl></div>
-        ${ins ? `<h2 style="margin-top:22px">Insurance</h2><div class="tile"><dl class="facts"><dt>Insurer</dt><dd>${esc(ins.insurer)}</dd><dt>Broker</dt><dd>${esc(ins.broker)}</dd><dt>Policy</dt><dd>${esc(ins.policy)}</dd><dt>Sum insured</dt><dd>${rs(ins.sum_insured)}</dd><dt>Premium</dt><dd>Rs ${nf2.format(ins.premium)}</dd><dt>Expiry</dt><dd>${fd(ins.expiry)} <span class="pill ${pd(ins.expiry) < Date.now() ? 'a' : 'g'}">${pd(ins.expiry) < Date.now() ? 'Out of date on file' : 'Current'}</span></dd></dl><p class="hint" style="margin:10px 0 0">${esc(ins.note)}</p></div>` : ''}</div>
-    </section>
-    <section class="sec grid2">
-      <div><h2>Gaps between oil changes</h2><p class="hint">Over ${kmS(d.interval * 2)} usually means a missing bill or a late service.</p>
-        <div class="tile scroll"><table class="tbl stack"><thead><tr><th>From</th><th>To</th><th class="num">Km</th><th class="num">Months</th><th>Check</th></tr></thead><tbody>${d.gaps.map((g) => { const bad = g.km > d.interval * 2; return `<tr><td>${fd(g.from.date)}</td><td>${fd(g.to.date)}</td><td class="num ${bad ? 'over' : ''}">${n(g.km)}</td><td class="num">${n(g.months)}</td><td>${bad ? '<span class="pill r">Missing bill?</span>' : '<span class="pill g">OK</span>'}</td></tr>`; }).join('')}</tbody></table></div></div>
-      <div><h2>Bills still to add</h2><div class="tile"><ul class="list">${v.missing.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div></div>
-    </section>
-    <section class="sec"><h2>Garage follow-ups</h2>${advTable(v.advisories)}</section>`;
+    const badGaps = d.gaps.filter((g) => g.km > d.interval * 2);
+
+    el.innerHTML = `
+    <div class="fu-stats">
+      <div class="tile fu-stat"><span class="l">Needs attention</span><span class="v down">${n(count('now'))}</span></div>
+      <div class="tile fu-stat"><span class="l">Ongoing care</span><span class="v">${n(count('ongoing'))}</span></div>
+      <div class="tile fu-stat"><span class="l">Completed</span><span class="v up">${n(count('done'))}</span></div>
+      <div class="tile fu-stat"><span class="l">Bills to collect</span><span class="v">${n(v.missing.length)}</span></div>
+    </div>
+    <div class="fu-layout">
+      <div class="fu-col">${groups.map(section).join('')}</div>
+      <aside class="fu-col">
+        <section class="tile fu-card"><div class="fu-head"><b>Bills still to add</b> <span class="fu-count">${n(v.missing.length)}</span></div>
+          <ul class="checklist">${v.missing.map((m) => `<li><span class="box" aria-hidden="true"></span>${esc(m)}</li>`).join('')}</ul></section>
+        <section class="tile fu-card"><div class="fu-head"><b>Gaps between oil changes</b>${badGaps.length ? ` <span class="pill r">${n(badGaps.length)} to check</span>` : ''}</div>
+          <p class="hint">Over ${kmS(d.interval * 2)} between bills usually means a missing bill or a late service.</p>
+          <ul class="gaps">${d.gaps.map((g) => { const bad = g.km > d.interval * 2; return `<li class="${bad ? 'bad' : ''}"><span>${esc(fd(g.from.date))} → ${esc(fd(g.to.date))}</span><b>${n(g.km)} km</b></li>`; }).join('')}</ul></section>
+      </aside>
+    </div>
+    <h2 class="fu-h2">Vehicle file</h2>
+    <div class="fu-files">
+      <section class="tile fu-card"><div class="fu-head"><b>Details</b></div><dl class="facts">${facts.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl></section>
+      <section class="tile fu-card"><div class="fu-head"><b>Garages</b></div>${v.garages.map((g) => `<div class="garage"><b>${esc(g.name)}</b><span>${esc(g.address)}</span><span class="hint">${esc(g.note)} · ${n(d.visits.filter((x) => x.garage.startsWith(g.name.split(' ')[0])).length)} visits</span></div>`).join('')}</section>
+      ${ins ? `<section class="tile fu-card"><div class="fu-head"><b>Insurance</b> <span class="pill ${pd(ins.expiry) < now ? 'a' : 'g'}">${pd(ins.expiry) < now ? 'Out of date' : 'Current'}</span></div><dl class="facts"><dt>Insurer</dt><dd>${esc(ins.insurer)}</dd><dt>Broker</dt><dd>${esc(ins.broker)}</dd><dt>Policy</dt><dd>${esc(ins.policy)}</dd><dt>Sum insured</dt><dd>${rs(ins.sum_insured)}</dd><dt>Premium</dt><dd>Rs ${nf2.format(ins.premium)}</dd><dt>Expiry</dt><dd>${fd(ins.expiry)}</dd></dl></section>` : ''}
+    </div>`;
   }
 
   function advTable(list) {
