@@ -148,7 +148,7 @@
       const d = v.d, st = dueStatus(d);
       cards.push(`<a class="tile vcard" href="#${esc(x.id)}">
         <div class="t-head"><div><p class="t-title">${esc(v.make)} ${esc(v.model)}</p><p class="t-sub">${esc(v.year)} · ${esc(v.fuel)}</p></div><span class="pill ${st.pill}">${esc(st.text)}</span></div>
-        ${carSVG('car')}
+        ${carArt(v, 'car')}
         <div class="t-head">${plate(v.plate)}<span class="odo-pill"><small>ODO</small>${n(d.last.km)}</span></div>
         <dl><div><dt>Last visit</dt><dd>${fd(d.last.date)}</dd></div><div><dt>Spent on record</dt><dd>${rs(d.total)}</dd></div>
         <div><dt>Visits</dt><dd>${n(d.visits.length)}</dd></div><div><dt>Open follow-ups</dt><dd>${n(d.openAdv.length)}</dd></div></dl></a>`);
@@ -162,6 +162,10 @@
     document.title = 'Garage · Service Book';
   }
 
+  function carArt(v, cls = '') {
+    if (v.image) return `<img class="car-art ${cls}" src="${esc(v.image)}" alt="${esc(v.year + ' ' + v.make + ' ' + v.model)}">`;
+    return carSVG('car-art ' + cls);
+  }
   function carSVG(cls = '') {
     const wheel = (cx) => `<g transform="translate(${cx} 202)"><circle r="41" fill="#1f1f22"/><circle r="29" fill="url(#rimG)"/>
       ${[0, 72, 144, 216, 288].map((a) => `<path d="M-3.2 -6 L-5 -26 L5 -26 L3.2 -6 Z" fill="#c9ccd1" transform="rotate(${a})"/>`).join('')}
@@ -239,7 +243,7 @@
           <select class="sel" id="vehSel" aria-label="Choose vehicle">${vs.map((x) => `<option value="${esc(x.id)}" ${x.id === v.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
         <div class="hero-car" id="heroCar">
           <div class="zoom"><button class="round" type="button" id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button class="round" type="button" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button></div>
-          ${carSVG()}
+          ${carArt(v)}
         </div>
         <div class="hero-foot">${plate(v.plate)}
           <div class="carousel"><button class="round" type="button" id="vPrev" aria-label="Previous vehicle" ${vs.length < 2 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="round" type="button" id="vNext" aria-label="Next vehicle" ${vs.length < 2 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -292,7 +296,7 @@
     const sel = $('#vehSel'); sel.addEventListener('change', () => { location.hash = sel.value; });
     const cyc = (k) => { location.hash = vs[(vi + k + vs.length) % vs.length].id; };
     $('#vPrev').addEventListener('click', () => cyc(-1)); $('#vNext').addEventListener('click', () => cyc(1));
-    let z = 1; const car = $('#heroCar svg');
+    let z = 1; const car = $('#heroCar .car-art');
     const zoom = (k) => { z = Math.min(1.5, Math.max(0.8, z + k)); car.style.transform = `scale(${z})`; };
     $('#zIn').addEventListener('click', () => zoom(0.1)); $('#zOut').addEventListener('click', () => zoom(-0.1));
     const lv = $('#lastSvc'); const openLast = () => openVisit(d.last.id);
