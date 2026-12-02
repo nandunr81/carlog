@@ -437,7 +437,7 @@
       ${pts.map((p) => `<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="2.6" fill="var(--tile)" stroke="var(--orange)" stroke-width="1.4"/>`).join('')}
       <circle cx="${lx}" cy="${ly}" r="13" fill="var(--orange)" fill-opacity=".25"/><circle cx="${lx}" cy="${ly}" r="8" fill="var(--orange)"/><path d="M${lx - 3.5} ${ly - 2} L${lx} ${ly + 3.5} L${lx + 3.5} ${ly - 2} Z" fill="#fff"/>
       <g transform="translate(${ex} ${ey})"><path d="M0 0 C-7 -9 -9 -13 -9 -17 A9 9 0 0 1 9 -17 C9 -13 7 -9 0 0 Z" fill="var(--orange)"/><circle cy="-17" r="3.4" fill="#fff"/></g>
-      <text x="${lx - 16}" y="${ly + 26}" text-anchor="end" class="lab-m" style="fill:var(--muted);font:12px Outfit,sans-serif">${esc(n(d.last.km))} km · ${esc(fd(d.last.date))}</text>
+      <text x="${lx - 16}" y="${ly + 26}" text-anchor="end" class="lab-m" style="fill:var(--muted);font:12px \'Google Sans\',sans-serif">${esc(n(d.last.km))} km · ${esc(fd(d.last.date))}</text>
     </svg>`);
     if (cap) el.appendChild(cap);
   }

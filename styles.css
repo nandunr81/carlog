@@ -2,7 +2,7 @@
 VOICE: calm, premium, airy — a car owner's console, not a spreadsheet.
 IDEA: a bento of soft instrument tiles around the car itself, like a connected-car app.
 PICTURE: the car on a soft platform in the hero tile; dotted gauges and dotted bars as the readouts.
-COLOUR and TYPE: warm off-white with a peach glow, white tiles, one orange accent; green/amber/red only for status. Outfit, light weights for big numbers.
+COLOUR and TYPE: warm off-white with a peach glow, white tiles, one orange accent; green/amber/red only for status. "Google Sans", light weights for big numbers.
 LAYOUT: brand, greeting and round icon nav on top; a 12-column bento grid that folds to 6 and then 1 column.
 */
 :root{
@@ -30,7 +30,7 @@ LAYOUT: brand, greeting and round icon nav on top; a 12-column bento grid that f
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px}
-body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 "Google Sans",system-ui,sans-serif;overflow-x:clip;
   background:radial-gradient(1200px 500px at 50% 105%,var(--glow),transparent 70%) fixed,var(--bg)}
 a{color:inherit}
 button,input,select{font:inherit;color:inherit}
@@ -74,7 +74,7 @@ svg{display:block}
 .t-title{font-size:17px;font-weight:400;margin:0}
 .t-sub{font-size:13px;color:var(--muted);margin:2px 0 0}
 .t-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.big{font-weight:300;font-size:clamp(34px,3.2vw,44px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-weight:400;font-size:clamp(34px,3.2vw,44px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .big small{font-size:.42em;font-weight:400;margin-left:2px;color:var(--muted);letter-spacing:0}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:999px;white-space:nowrap;background:var(--tile-2);color:var(--muted)}
 .pill.g{background:var(--green-soft);color:var(--green)}
@@ -135,7 +135,7 @@ svg{display:block}
 .gauge svg{position:absolute;inset:0;width:100%;height:100%}
 .g-read{text-align:center;position:relative}
 .g-read .d{font-size:12px}
-.g-read .v{font-weight:300;font-size:clamp(36px,3.4vw,46px);line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.g-read .v{font-weight:400;font-size:clamp(36px,3.4vw,46px);line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .g-read .v small{font-size:.4em;font-weight:400}
 .g-read .s{font-size:12px;color:var(--muted)}
 .up{color:var(--green)}.down{color:var(--red)}
@@ -149,7 +149,7 @@ svg{display:block}
 /* date tiles */
 .dt{display:flex;flex-direction:column;justify-content:space-between;min-height:150px;padding:18px}
 .dt .lbl{font-size:14px;color:var(--muted)}
-.dt .when{font-weight:300;font-size:24px;line-height:1.1;letter-spacing:-.01em;white-space:nowrap}
+.dt .when{font-weight:400;font-size:24px;line-height:1.1;letter-spacing:-.01em;white-space:nowrap}
 .dt .ago{font-size:12px;color:var(--muted)}
 .dt.click{cursor:pointer}
 .dt.click:hover{border-color:var(--orange)}
@@ -157,18 +157,18 @@ svg{display:block}
 /* charts */
 .fig{position:relative;min-height:250px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.fig .ax text{fill:var(--muted);font:12px Outfit,sans-serif}
+.fig .ax text{fill:var(--muted);font:12px "Google Sans",sans-serif}
 .fig .ax path,.fig .ax line{stroke:none}
 .fig .grid line{stroke:var(--faint)}
-.fig .lab{fill:var(--ink);font:12px Outfit,sans-serif}
-.fig .lab-m{fill:var(--muted);font:12px Outfit,sans-serif}
+.fig .lab{fill:var(--ink);font:12px "Google Sans",sans-serif}
+.fig .lab-m{fill:var(--muted);font:12px "Google Sans",sans-serif}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:13px;color:var(--muted)}
 .legend span,.legend button{display:inline-flex;align-items:center;gap:6px}
 .legend button{background:none;border:1px solid transparent;border-radius:999px;padding:4px 10px;cursor:pointer;color:var(--muted);min-height:32px}
 .legend button[aria-pressed=true]{border-color:var(--faint);background:var(--tile);color:var(--ink)}
 .map{position:relative;min-height:210px;margin-top:12px;border-radius:18px;overflow:hidden;background:var(--tile-2)}
 .map>svg{position:absolute;inset:0;width:100%;height:100%}
-.map .cap{position:absolute;left:14px;bottom:12px;font-size:16px;color:var(--muted);font-weight:300}
+.map .cap{position:absolute;left:14px;bottom:12px;font-size:16px;color:var(--muted);font-weight:400}
 .tip{position:fixed;z-index:50;pointer-events:none;background:var(--tile);color:var(--ink);border:1px solid var(--faint);box-shadow:0 10px 30px rgb(0 0 0/.12);border-radius:14px;padding:9px 12px;font-size:13px;max-width:300px}
 .tip b{display:block;font-weight:500;font-size:14px}
 .tip span{display:block;color:var(--muted)}
@@ -180,7 +180,7 @@ svg{display:block}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px}
 .kpi .l{font-size:15px}
-.kpi .v{font-weight:300;font-size:clamp(28px,2.6vw,36px);line-height:1.1;margin-top:10px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi .v{font-weight:400;font-size:clamp(28px,2.6vw,36px);line-height:1.1;margin-top:10px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .kpi .s{font-size:13px;color:var(--muted);margin-top:4px}
 .alert{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:14px 18px;margin-bottom:16px}
 .alert.bad{background:var(--red-soft)}.alert.warn{background:var(--amber-soft)}.alert.ok{background:var(--green-soft)}
@@ -198,11 +198,11 @@ svg{display:block}
 .job-head{all:unset;box-sizing:border-box;display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;padding:14px 18px;cursor:pointer}
 .job-head:focus-visible{outline:2px solid var(--orange);outline-offset:-2px;border-radius:20px}
 .job-date{text-align:center;line-height:1.05;padding:8px 0;border-radius:14px;background:var(--tile-2)}
-.job-date b{display:block;font-weight:300;font-size:26px}
+.job-date b{display:block;font-weight:400;font-size:26px}
 .job-date span{font-size:12px;color:var(--muted);white-space:nowrap}
 .job-title{font-size:16px}
 .job-sub{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;color:var(--muted);font-size:13px;margin-top:4px}
-.job-amt{font-weight:300;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.job-amt{font-weight:400;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .job-amt small{display:block;font-size:12px;color:var(--muted)}
 .job-body{border-top:1px dashed var(--faint);padding:14px 18px 18px}
 .job-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-bottom:10px}
@@ -247,7 +247,7 @@ svg{display:block}
 .vcard .car{width:100%;height:auto;margin:6px 0;display:block}
 .vcard dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:8px 0 0}
 .vcard dt{font-size:12px;color:var(--muted)}
-.vcard dd{margin:0;font-size:18px;font-weight:300;font-variant-numeric:tabular-nums}
+.vcard dd{margin:0;font-size:18px;font-weight:400;font-variant-numeric:tabular-nums}
 .vcard.add{border-style:dashed;background:transparent;box-shadow:none;border-color:var(--faint)}
 .vcard.add ol{margin:10px 0 0;padding-left:1.2em;font-size:14px;color:var(--muted);display:grid;gap:6px}
 
