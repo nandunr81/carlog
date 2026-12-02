@@ -1,0 +1,16 @@
+{
+ "title": "Service Book",
+ "owner": "Nandun",
+ "vehicles": [
+  {
+   "id": "caq-0808",
+   "file": "data/vehicles/caq-0808.json",
+   "plate": {
+    "province": "WP",
+    "number": "CAQ-0808"
+   },
+   "name": "Toyota Aqua",
+   "year": 2013
+  }
+ ]
+}

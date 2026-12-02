@@ -1,0 +1,1349 @@
+{
+ "id": "caq-0808",
+ "plate": {
+  "province": "WP",
+  "number": "CAQ-0808"
+ },
+ "nickname": "Aqua",
+ "make": "Toyota",
+ "model": "Aqua",
+ "model_code": "DAA-NHP10",
+ "fuel": "Petrol hybrid",
+ "year": 2013,
+ "first_registered": "Dec 2013 (Japan)",
+ "engine": "1NZ-1LM-6966188 · 1,490 cc",
+ "chassis": "NHP10-2281182",
+ "imported": {
+  "date": "2015-09-17",
+  "km": 7994,
+  "note": "JEVIC inspection, Yokohama"
+ },
+ "tyre_size": "205/45R17",
+ "oil_spec": "Toyota 0W-20, 4 L · filter VIC C-110",
+ "service_interval": {
+  "km": 5000,
+  "months": 6,
+  "note": "From the garage's 'next service due' entries"
+ },
+ "garages": [
+  {
+   "name": "Jayaratne Engineering Services",
+   "address": "329/4 B, High Level Road, Maharagama",
+   "note": "Main garage. Earlier at 20A Wattegedara Road as Jayaratne Engineers"
+  },
+  {
+   "name": "USP Tyre & Auto (Tyrebass.lk)",
+   "address": "207 Piliyandala Road, Pepiliyana, Boralesgamuwa",
+   "note": "Tyres and alignment"
+  }
+ ],
+ "insurance": {
+  "insurer": "Sri Lanka Insurance — MotorPlus",
+  "broker": "CF Insurance Brokers",
+  "policy": "VM1121007910000059",
+  "sum_insured": 4700000,
+  "premium": 71361.03,
+  "expiry": "2023-01-10",
+  "note": "Only the 2022 renewal notice is on file. Add the current policy."
+ },
+ "missing": [
+  "Toyota Lanka general services from import (Sep 2015, 7,994 km) to Dec 2022 (83,055 km)",
+  "Services between Jan 2025 (169,752 km) and Nov 2025 (208,807 km)",
+  "Services between Jan 2026 (219,202 km) and Aug 2026 (241,817 km)",
+  "Receipt for the radiator, fan motor and cap fitted in Oct 2026, if paid separately",
+  "Revenue licence, emission test certificates and the current insurance policy"
+ ],
+ "advisories": [
+  {
+   "id": "A1",
+   "raised": "2023-11-29",
+   "km": 124801,
+   "text": "Service HV battery after the first 12 months",
+   "status": "Done",
+   "done": "2026-08-06",
+   "note": "Done at 241,817 km, about 2.7 years later"
+  },
+  {
+   "id": "A2",
+   "raised": "2023-11-29",
+   "km": 124801,
+   "text": "Clean HV battery fan regularly; keep A/C below 22°C; avoid dust on rear floor",
+   "status": "Ongoing",
+   "done": null,
+   "note": "Battery care terms on the HV battery invoice"
+  },
+  {
+   "id": "A3",
+   "raised": "2025-01-25",
+   "km": 169752,
+   "text": "A/C service",
+   "status": "Open",
+   "done": null,
+   "note": "No A/C service invoice on file"
+  },
+  {
+   "id": "A4",
+   "raised": "2025-01-25",
+   "km": 169752,
+   "text": "Replace rear LHS hub bearing",
+   "status": "Open",
+   "done": null,
+   "note": "Only front wheel bearings replaced (Aug 2026)"
+  },
+  {
+   "id": "A5",
+   "raised": "2025-01-25",
+   "km": 169752,
+   "text": "Replace air filter and cabin filter",
+   "status": "Done",
+   "done": "2025-11-02",
+   "note": null
+  },
+  {
+   "id": "A6",
+   "raised": "2026-08-06",
+   "km": 241817,
+   "text": "Wheel alignment (after CV joint / bearing / shock work)",
+   "status": "Open",
+   "done": null,
+   "note": null
+  }
+ ],
+ "visits": [
+  {
+   "id": "2022-12-09",
+   "date": "2022-12-09",
+   "km": 83055,
+   "garage": "Jayaratne Engineers",
+   "type": "Repair & maintenance",
+   "summary": "ECB brake system repair, new brake pump",
+   "total": 320000,
+   "discount": 0,
+   "paid_to_garage": 320000,
+   "owner_parts": 0,
+   "warranty": "12 months (to Dec 2023)",
+   "next_due": null,
+   "bill_image": "bills/2022-12-09.jpg",
+   "original": "originals/2022-12-09.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Brakes",
+     "component": "ECB brake pump",
+     "item": "Toyota ECB brake pump",
+     "qty": 1,
+     "unit_price": 0,
+     "amount": 0,
+     "note": "Included in repair price"
+    },
+    {
+     "kind": "Part",
+     "category": "Brakes",
+     "component": "Brake fluid",
+     "item": "Seiken BF3 brake oil (1L)",
+     "qty": 2,
+     "unit_price": 0,
+     "amount": 0,
+     "note": "Included in repair price"
+    },
+    {
+     "kind": "Part",
+     "category": "Brakes",
+     "component": "ECB brake pump",
+     "item": "Misc",
+     "qty": 1,
+     "unit_price": 0,
+     "amount": 0,
+     "note": "Included in repair price"
+    },
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "ECB brake pump",
+     "item": "Check & repair Toyota ECB brake system (12-month warranty)",
+     "qty": 1,
+     "unit_price": 320000,
+     "amount": 320000,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2023-05-18",
+   "date": "2023-05-18",
+   "km": 101270,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Repair & maintenance",
+   "summary": "Transmission fluid change",
+   "total": 29875,
+   "discount": 0,
+   "paid_to_garage": 29875,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2023-05-18.jpg",
+   "original": "originals/2023-05-18.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Transmission",
+     "component": "Transmission fluid",
+     "item": "W/S (ATF) World Standard ATF",
+     "qty": 1,
+     "unit_price": 25875,
+     "amount": 25875,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Transmission",
+     "component": "Transmission fluid",
+     "item": "Gasket, drain plug (HEV)",
+     "qty": 2,
+     "unit_price": 1000,
+     "amount": 2000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Transmission",
+     "component": "Transmission fluid",
+     "item": "Aqua transmission oil change",
+     "qty": 1,
+     "unit_price": 2000,
+     "amount": 2000,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2023-11-29",
+   "date": "2023-11-29",
+   "km": 124801,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Repair & maintenance",
+   "summary": "HV battery rebuilt with 20 new cells",
+   "total": 510000,
+   "discount": 0,
+   "paid_to_garage": 510000,
+   "owner_parts": 0,
+   "warranty": "12 months (to Nov 2024)",
+   "next_due": null,
+   "bill_image": "bills/2023-11-29.jpg",
+   "original": "originals/2023-11-29.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Hybrid battery",
+     "component": "HV battery",
+     "item": "HV battery repaired with brand-new cells (20 cells)",
+     "qty": 1,
+     "unit_price": 510000,
+     "amount": 510000,
+     "note": "12-month warranty (088YBP); service HV battery after 12 months"
+    }
+   ]
+  },
+  {
+   "id": "2024-08-23",
+   "date": "2024-08-23",
+   "km": 150570,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Repair & maintenance",
+   "summary": "Radiator fan motor refit + coolant",
+   "total": 26500,
+   "discount": 0,
+   "paid_to_garage": 26500,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2024-08-23.jpg",
+   "original": "originals/2024-08-23.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Cooling",
+     "component": "Coolant",
+     "item": "Radiator coolant - Seiken Pink",
+     "qty": 3,
+     "unit_price": 5500,
+     "amount": 16500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Cooling",
+     "component": "Radiator fan motor",
+     "item": "Remove & refit radiator fan motor",
+     "qty": 1,
+     "unit_price": 10000,
+     "amount": 10000,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2024-09-06",
+   "date": "2024-09-06",
+   "km": 152409,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Repair & maintenance",
+   "summary": "Brake service, rear drum skimming",
+   "total": 7500,
+   "discount": 0,
+   "paid_to_garage": 7500,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2024-09-06.jpg",
+   "original": "originals/2024-09-06.pdf",
+   "items": [
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "Brake service",
+     "item": "Axio/Aqua brake service",
+     "qty": 1,
+     "unit_price": 3500,
+     "amount": 3500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "Brake drum skimming",
+     "item": "Rear brake drum skimming",
+     "qty": 2,
+     "unit_price": 2000,
+     "amount": 4000,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2024-09-26",
+   "date": "2024-09-26",
+   "km": 154777,
+   "garage": "Jayaratne Engineering Services",
+   "type": "General service",
+   "summary": "Oil change, oil filter, cabin filter",
+   "total": 24174,
+   "discount": 0,
+   "paid_to_garage": 24174,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2024-09-26.jpg",
+   "original": "originals/2024-09-26.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Engine oil",
+     "item": "Toyota engine oil 0W-20",
+     "qty": 1,
+     "unit_price": 16974,
+     "amount": 16974,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Oil filter",
+     "item": "Engine oil filter VIC C-110",
+     "qty": 1,
+     "unit_price": 2200,
+     "amount": 2200,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Cabin filter",
+     "item": "Cabin filter",
+     "qty": 1,
+     "unit_price": 3000,
+     "amount": 3000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Lube service",
+     "item": "Change engine oil and under-the-hood checks",
+     "qty": 1,
+     "unit_price": 2000,
+     "amount": 2000,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2024-10-28",
+   "date": "2024-10-28",
+   "km": 158939,
+   "garage": "USP Tyre & Auto (Tyrebass.lk)",
+   "type": "Tyres & wheels",
+   "summary": "4 new tyres, valves, balancing, front alignment",
+   "total": 143886,
+   "discount": 308.48,
+   "paid_to_garage": 143886,
+   "owner_parts": 0,
+   "warranty": "Tyres: 5 years, manufacturer defects (to Oct 2029)",
+   "next_due": null,
+   "bill_image": "bills/2024-10-28.jpg",
+   "original": "originals/2024-10-28.jpg",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Tyres & wheels",
+     "component": "Tyres",
+     "item": "205/45R17 MU12 Marshal (Korea) tyre",
+     "qty": 4,
+     "unit_price": 29677.97,
+     "amount": 118711.86,
+     "note": "5-year manufacturer-defect warranty"
+    },
+    {
+     "kind": "Part",
+     "category": "Tyres & wheels",
+     "component": "Tyres",
+     "item": "TR413 tubeless rubber valve",
+     "qty": 4,
+     "unit_price": 338.99,
+     "amount": 1355.94,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Tyres & wheels",
+     "component": "Wheel balancing",
+     "item": "3D wheel balancing (free)",
+     "qty": 4,
+     "unit_price": 0,
+     "amount": 0,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Tyres & wheels",
+     "component": "Wheel balancing",
+     "item": "Lead weights, sticker type",
+     "qty": 125,
+     "unit_price": 5.08,
+     "amount": 635.59,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Tyres & wheels",
+     "component": "Wheel alignment",
+     "item": "3D wheel alignment, front",
+     "qty": 1,
+     "unit_price": 1542.38,
+     "amount": 1542.38,
+     "note": null
+    },
+    {
+     "kind": "Discount",
+     "category": "Tyres & wheels",
+     "component": null,
+     "item": "Discount 20% on alignment",
+     "qty": 1,
+     "unit_price": -308.48,
+     "amount": -308.48,
+     "note": null
+    },
+    {
+     "kind": "Tax",
+     "category": "Tyres & wheels",
+     "component": null,
+     "item": "VAT 18%",
+     "qty": 1,
+     "unit_price": 21948.71,
+     "amount": 21948.71,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2024-11-09",
+   "date": "2024-11-09",
+   "km": 160725,
+   "garage": "Jayaratne Engineering Services",
+   "type": "General service",
+   "summary": "Lube service, oil, oil filter, air filter",
+   "total": 27464,
+   "discount": 0,
+   "paid_to_garage": 27464,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2024-11-09.jpg",
+   "original": "originals/2024-11-09.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Engine oil",
+     "item": "Engine oil 0W-20, 4L",
+     "qty": 1,
+     "unit_price": 16974,
+     "amount": 16974,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Oil filter",
+     "item": "Oil filter C-110",
+     "qty": 1,
+     "unit_price": 2240,
+     "amount": 2240,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Air filter",
+     "item": "Air filter A-1031",
+     "qty": 1,
+     "unit_price": 6250,
+     "amount": 6250,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Lube service",
+     "item": "Lube service",
+     "qty": 1,
+     "unit_price": 2000,
+     "amount": 2000,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2025-01-25",
+   "date": "2025-01-25",
+   "km": 169752,
+   "garage": "Jayaratne Engineering Services",
+   "type": "General service",
+   "summary": "Lube service, brake service, engine & HV clean",
+   "total": 28401.5,
+   "discount": 0,
+   "paid_to_garage": 28401.5,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2025-01-25.jpg",
+   "original": "originals/2025-01-25.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Engine oil",
+     "item": "Engine oil Toyota 0W-20, 4L",
+     "qty": 1,
+     "unit_price": 16974,
+     "amount": 16974,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Oil filter",
+     "item": "Oil filter VIC C-110",
+     "qty": 1,
+     "unit_price": 2240,
+     "amount": 2240,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Cooling",
+     "component": "Coolant",
+     "item": "Engine coolant (top-up)",
+     "qty": 0.25,
+     "unit_price": 2750,
+     "amount": 687.5,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Lube service",
+     "item": "Aqua/Axio lub service",
+     "qty": 1,
+     "unit_price": 2000,
+     "amount": 2000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "Brake service",
+     "item": "Aqua/Axio brake service",
+     "qty": 1,
+     "unit_price": 3500,
+     "amount": 3500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Engine clean",
+     "item": "Aqua/Axio engine clean & HV system clean",
+     "qty": 1,
+     "unit_price": 3000,
+     "amount": 3000,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2025-05-25",
+   "date": "2025-05-25",
+   "km": 186190,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Repair & maintenance",
+   "summary": "Brake caliper, front shock top mounts",
+   "total": 29300,
+   "discount": 0,
+   "paid_to_garage": 29300,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2025-05-25.jpg",
+   "original": "originals/2025-05-25.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "Front shocks / top mounts",
+     "item": "Front shock absorber top mount",
+     "qty": 2,
+     "unit_price": 8150,
+     "amount": 16300,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Brakes",
+     "component": "Brake caliper",
+     "item": "Caliper assembly",
+     "qty": 1,
+     "unit_price": 4500,
+     "amount": 4500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Suspension & drivetrain",
+     "component": "Front shocks / top mounts",
+     "item": "Remove & refit front shock absorber",
+     "qty": 2,
+     "unit_price": 2500,
+     "amount": 5000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "Brake service",
+     "item": "Brake service",
+     "qty": 1,
+     "unit_price": 3500,
+     "amount": 3500,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2025-08-18",
+   "date": "2025-08-18",
+   "km": 197603,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Repair & maintenance",
+   "summary": "Engine tune-up",
+   "total": 22500,
+   "discount": 0,
+   "paid_to_garage": 22500,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2025-08-18.jpg",
+   "original": "originals/2025-08-18.pdf",
+   "items": [
+    {
+     "kind": "Labour",
+     "category": "Engine",
+     "component": "Engine tune-up",
+     "item": "Engine tune-up",
+     "qty": 1,
+     "unit_price": 22500,
+     "amount": 22500,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2025-11-02",
+   "date": "2025-11-02",
+   "km": 208807,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Service + repairs",
+   "summary": "Lube service, filters, caliper repair kit",
+   "total": 37464,
+   "discount": 0,
+   "paid_to_garage": 37464,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": {
+    "date": "2026-05-02",
+    "km": 213807
+   },
+   "bill_image": "bills/2025-11-02.jpg",
+   "original": "originals/2025-11-02.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Engine oil",
+     "item": "Engine oil Toyota 0W-20, 4L",
+     "qty": 1,
+     "unit_price": 16974,
+     "amount": 16974,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Oil filter",
+     "item": "Oil filter VIC C-110",
+     "qty": 1,
+     "unit_price": 2240,
+     "amount": 2240,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Air filter",
+     "item": "Engine air filter",
+     "qty": 1,
+     "unit_price": 0,
+     "amount": 0,
+     "note": "Listed at Rs 6,250 but not charged"
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Cabin filter",
+     "item": "Cabin filter",
+     "qty": 1,
+     "unit_price": 3000,
+     "amount": 3000,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Brakes",
+     "component": "Brake caliper",
+     "item": "Caliper repair kit",
+     "qty": 1,
+     "unit_price": 6250,
+     "amount": 6250,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Lube service",
+     "item": "Aqua/Axio lub service",
+     "qty": 1,
+     "unit_price": 2500,
+     "amount": 2500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Engine clean",
+     "item": "Aqua/Axio engine clean",
+     "qty": 1,
+     "unit_price": 3000,
+     "amount": 3000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "Brake service",
+     "item": "Aqua/Axio brake service",
+     "qty": 1,
+     "unit_price": 3500,
+     "amount": 3500,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2026-01-31",
+   "date": "2026-01-31",
+   "km": 219202,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Service + repairs",
+   "summary": "Lube service + tappet cover gasket",
+   "total": 41414,
+   "discount": 0,
+   "paid_to_garage": 41414,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": {
+    "date": "2026-07-31",
+    "km": 224202
+   },
+   "bill_image": "bills/2026-01-31.jpg",
+   "original": "originals/2026-01-31.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Engine oil",
+     "item": "Engine oil Toyota 0W-20, 4L",
+     "qty": 1,
+     "unit_price": 16974,
+     "amount": 16974,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Oil filter",
+     "item": "Oil filter VIC C-110",
+     "qty": 1,
+     "unit_price": 2240,
+     "amount": 2240,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Cabin filter",
+     "item": "Cabin filter",
+     "qty": 1,
+     "unit_price": 3000,
+     "amount": 3000,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Drain plug gasket",
+     "item": "Drain plug gasket",
+     "qty": 1,
+     "unit_price": 550,
+     "amount": 550,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Engine",
+     "component": "Tappet cover gasket",
+     "item": "Tappet cover gasket",
+     "qty": 1,
+     "unit_price": 4850,
+     "amount": 4850,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Lube service",
+     "item": "Aqua/Axio lub service",
+     "qty": 1,
+     "unit_price": 2500,
+     "amount": 2500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Engine clean",
+     "item": "Aqua/Axio engine clean",
+     "qty": 1,
+     "unit_price": 3000,
+     "amount": 3000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "Brake service",
+     "item": "Aqua/Axio brake service",
+     "qty": 1,
+     "unit_price": 3500,
+     "amount": 3500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Engine",
+     "component": "Tappet cover gasket",
+     "item": "Replace tappet cover gasket",
+     "qty": 1,
+     "unit_price": 4800,
+     "amount": 4800,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2026-08-06",
+   "date": "2026-08-06",
+   "km": 241817,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Service + repairs",
+   "summary": "Lube, HV battery service, transmission fluid, CV joints, wheel bearings, shocks",
+   "total": 164835.2,
+   "discount": 0,
+   "paid_to_garage": 101335.2,
+   "owner_parts": 63500,
+   "warranty": null,
+   "next_due": {
+    "date": "2027-02-06",
+    "km": 246817
+   },
+   "bill_image": "bills/2026-08-06.jpg",
+   "original": "originals/2026-08-06.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Engine oil",
+     "item": "Engine oil Toyota 0W-20, 4L",
+     "qty": 1,
+     "unit_price": 18675,
+     "amount": 18675,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Oil filter",
+     "item": "Oil filter VIC C-110",
+     "qty": 1,
+     "unit_price": 2350,
+     "amount": 2350,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Cabin filter",
+     "item": "Cabin filter",
+     "qty": 1,
+     "unit_price": 3250,
+     "amount": 3250,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Drain plug gasket",
+     "item": "Drain plug gasket",
+     "qty": 1,
+     "unit_price": 550,
+     "amount": 550,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Air filter",
+     "item": "Engine air filter",
+     "qty": 1,
+     "unit_price": 6550,
+     "amount": 6550,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Transmission",
+     "component": "Transmission fluid",
+     "item": "Transmission fluid (WS)",
+     "qty": 1,
+     "unit_price": 28000,
+     "amount": 28000,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "CV joints",
+     "item": "CV joint (HDK TO-082)",
+     "qty": 2,
+     "unit_price": 0,
+     "amount": 0,
+     "note": "Supplied by you, part of the Rs 63,500 credited on the bill"
+    },
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "Front shocks / top mounts",
+     "item": "Top mount (Tenacity)",
+     "qty": 2,
+     "unit_price": 0,
+     "amount": 0,
+     "note": "Supplied by you, part of the Rs 63,500 credited on the bill"
+    },
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "Front wheel bearings",
+     "item": "Front wheel bearing (Toyota Lanka genuine)",
+     "qty": 2,
+     "unit_price": 18667.6,
+     "amount": 37335.2,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "CV joints",
+     "item": "CV grease for tripod joint",
+     "qty": 2,
+     "unit_price": 1850,
+     "amount": 3700,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Other",
+     "component": "Wiper blades",
+     "item": "Front wiper blade set (16\", 24\")",
+     "qty": 1,
+     "unit_price": 8325,
+     "amount": 8325,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "Front wheel bearings",
+     "item": "Rubber grease (Liqui Moly 5g)",
+     "qty": 2,
+     "unit_price": 550,
+     "amount": 1100,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Lube service",
+     "item": "Aqua/Axio lub service",
+     "qty": 1,
+     "unit_price": 2500,
+     "amount": 2500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Engine clean",
+     "item": "Aqua/Axio engine clean",
+     "qty": 1,
+     "unit_price": 3000,
+     "amount": 3000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "Brake service",
+     "item": "Aqua/Axio brake service",
+     "qty": 1,
+     "unit_price": 3500,
+     "amount": 3500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Suspension & drivetrain",
+     "component": "CV joints",
+     "item": "Remove & refit CV joint + tripod joint (LHS + RHS)",
+     "qty": 2,
+     "unit_price": 4500,
+     "amount": 9000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Suspension & drivetrain",
+     "component": "Front wheel bearings",
+     "item": "Remove & refit front wheel bearing",
+     "qty": 2,
+     "unit_price": 3500,
+     "amount": 7000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Suspension & drivetrain",
+     "component": "Front shocks / top mounts",
+     "item": "Remove & refit front shock absorber",
+     "qty": 2,
+     "unit_price": 2500,
+     "amount": 5000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Transmission",
+     "component": "Transmission fluid",
+     "item": "Replace transmission fluid",
+     "qty": 1,
+     "unit_price": 2500,
+     "amount": 2500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Hybrid battery",
+     "component": "HV battery service",
+     "item": "Service HV battery",
+     "qty": 1,
+     "unit_price": 22500,
+     "amount": 22500,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2026-10-16",
+   "date": "2026-10-16",
+   "km": 250949,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Repair & maintenance",
+   "summary": "Radiator replaced (reconditioned), new fan motor and cap, coolant refill",
+   "total": 28400,
+   "discount": 0,
+   "paid_to_garage": 28400,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2026-10-16.jpg",
+   "original": "originals/2026-10-16.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Cooling",
+     "component": "Coolant",
+     "item": "Engine coolant Seiken 400ml",
+     "qty": 2,
+     "unit_price": 1500,
+     "amount": 3000,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Cooling",
+     "component": "Coolant",
+     "item": "Engine coolant Seiken 2L",
+     "qty": 2,
+     "unit_price": 5700,
+     "amount": 11400,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Cooling",
+     "component": "Radiator fan motor",
+     "item": "Radiator fan motor - genuine (Toyota)",
+     "qty": 1,
+     "unit_price": 0,
+     "amount": 0,
+     "note": "Listed with no charge on this bill"
+    },
+    {
+     "kind": "Part",
+     "category": "Cooling",
+     "component": "Radiator",
+     "item": "Engine radiator pressure cap - genuine (Toyota)",
+     "qty": 1,
+     "unit_price": 0,
+     "amount": 0,
+     "note": "Listed with no charge on this bill"
+    },
+    {
+     "kind": "Part",
+     "category": "Cooling",
+     "component": "Radiator",
+     "item": "Engine radiator - reconditioned",
+     "qty": 1,
+     "unit_price": 0,
+     "amount": 0,
+     "note": "Listed with no charge on this bill"
+    },
+    {
+     "kind": "Labour",
+     "category": "Cooling",
+     "component": "Radiator",
+     "item": "Remove & refit radiator & bleed system",
+     "qty": 1,
+     "unit_price": 14000,
+     "amount": 14000,
+     "note": null
+    }
+   ]
+  }
+ ],
+ "documents": [
+  {
+   "title": "Radiator replaced (reconditioned), new fan motor and cap, coolant refill",
+   "date": "2026-10-16",
+   "kind": "Service invoice",
+   "image": "bills/2026-10-16.jpg",
+   "original": "originals/2026-10-16.pdf",
+   "visit": "2026-10-16"
+  },
+  {
+   "title": "Lube, HV battery service, transmission fluid, CV joints, wheel bearings, shocks",
+   "date": "2026-08-06",
+   "kind": "Service invoice",
+   "image": "bills/2026-08-06.jpg",
+   "original": "originals/2026-08-06.pdf",
+   "visit": "2026-08-06"
+  },
+  {
+   "title": "Lube service + tappet cover gasket",
+   "date": "2026-01-31",
+   "kind": "Service invoice",
+   "image": "bills/2026-01-31.jpg",
+   "original": "originals/2026-01-31.pdf",
+   "visit": "2026-01-31"
+  },
+  {
+   "title": "Lube service, filters, caliper repair kit",
+   "date": "2025-11-02",
+   "kind": "Service invoice",
+   "image": "bills/2025-11-02.jpg",
+   "original": "originals/2025-11-02.pdf",
+   "visit": "2025-11-02"
+  },
+  {
+   "title": "Engine tune-up",
+   "date": "2025-08-18",
+   "kind": "Service invoice",
+   "image": "bills/2025-08-18.jpg",
+   "original": "originals/2025-08-18.pdf",
+   "visit": "2025-08-18"
+  },
+  {
+   "title": "Brake caliper, front shock top mounts",
+   "date": "2025-05-25",
+   "kind": "Service invoice",
+   "image": "bills/2025-05-25.jpg",
+   "original": "originals/2025-05-25.pdf",
+   "visit": "2025-05-25"
+  },
+  {
+   "title": "Lube service, brake service, engine & HV clean",
+   "date": "2025-01-25",
+   "kind": "Service invoice",
+   "image": "bills/2025-01-25.jpg",
+   "original": "originals/2025-01-25.pdf",
+   "visit": "2025-01-25"
+  },
+  {
+   "title": "Lube service, oil, oil filter, air filter",
+   "date": "2024-11-09",
+   "kind": "Service invoice",
+   "image": "bills/2024-11-09.jpg",
+   "original": "originals/2024-11-09.pdf",
+   "visit": "2024-11-09"
+  },
+  {
+   "title": "4 new tyres, valves, balancing, front alignment",
+   "date": "2024-10-28",
+   "kind": "Tyre invoice",
+   "image": "bills/2024-10-28.jpg",
+   "original": "originals/2024-10-28.jpg",
+   "visit": "2024-10-28"
+  },
+  {
+   "title": "Oil change, oil filter, cabin filter",
+   "date": "2024-09-26",
+   "kind": "Service invoice",
+   "image": "bills/2024-09-26.jpg",
+   "original": "originals/2024-09-26.pdf",
+   "visit": "2024-09-26"
+  },
+  {
+   "title": "Brake service, rear drum skimming",
+   "date": "2024-09-06",
+   "kind": "Service invoice",
+   "image": "bills/2024-09-06.jpg",
+   "original": "originals/2024-09-06.pdf",
+   "visit": "2024-09-06"
+  },
+  {
+   "title": "Radiator fan motor refit + coolant",
+   "date": "2024-08-23",
+   "kind": "Service invoice",
+   "image": "bills/2024-08-23.jpg",
+   "original": "originals/2024-08-23.pdf",
+   "visit": "2024-08-23"
+  },
+  {
+   "title": "HV battery rebuilt with 20 new cells",
+   "date": "2023-11-29",
+   "kind": "Service invoice",
+   "image": "bills/2023-11-29.jpg",
+   "original": "originals/2023-11-29.pdf",
+   "visit": "2023-11-29"
+  },
+  {
+   "title": "The 20 new HV battery cells",
+   "date": "2023-11-29",
+   "kind": "Photo",
+   "image": "bills/hv-cells-2023-11-29.jpg",
+   "original": "originals/hv-cells-2023-11-29.jpg",
+   "visit": "2023-11-29"
+  },
+  {
+   "title": "Transmission fluid change",
+   "date": "2023-05-18",
+   "kind": "Service invoice",
+   "image": "bills/2023-05-18.jpg",
+   "original": "originals/2023-05-18.pdf",
+   "visit": "2023-05-18"
+  },
+  {
+   "title": "ECB brake system repair, new brake pump",
+   "date": "2022-12-09",
+   "kind": "Service invoice",
+   "image": "bills/2022-12-09.jpg",
+   "original": "originals/2022-12-09.pdf",
+   "visit": "2022-12-09"
+  },
+  {
+   "title": "Motor insurance renewal notice (Sri Lanka Insurance MotorPlus)",
+   "date": "2022-11-06",
+   "kind": "Insurance",
+   "image": "bills/insurance-2022-11-06.jpg",
+   "original": "originals/insurance-2022-11-06.pdf",
+   "visit": null
+  },
+  {
+   "title": "JEVIC pre-shipment inspection certificate",
+   "date": "2015-09-17",
+   "kind": "Import certificate",
+   "image": "bills/jevic-2015-09-17.jpg",
+   "original": "originals/jevic-2015-09-17.png",
+   "visit": null
+  }
+ ]
+}
