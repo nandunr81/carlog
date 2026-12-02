@@ -1,0 +1,18 @@
+{
+  "updated": "2026-12-02",
+  "prices": {
+    "petrol92": { "label": "Petrol 92 Octane", "value": 394, "unit": "Rs/L", "since": "2026-11-30", "source": "Ceypetco revision, 29 Nov 2026 (Newswire)", "url": "https://www.newswire.lk/2026/11/29/petrol-price-reduced-in-sri-lanka/" },
+    "diesel": { "label": "Lanka Auto Diesel", "value": 397, "unit": "Rs/L", "since": "2026-11-02", "source": "Ceypetco revision, 1 Nov 2026 (Newswire)", "url": "https://www.newswire.lk/2026/11/01/fuel-prices-increased-in-sri-lanka-3/" },
+    "electricity": { "label": "Home charging, time-of-use off-peak (10.30 pm – 5.30 am)", "value": 33, "levy": 0.025, "unit": "Rs/kWh", "since": "2026-05-11", "source": "PUCSL domestic time-of-use tariff from 11 May 2026, kept for Q4 2026", "url": "https://adaderana.lk/news/251405", "standard": 100, "standardLabel": "Standard domestic rate above 180 units a month" }
+  },
+  "vehicles": [
+    { "id": "mine", "name": "Your Toyota Aqua", "kind": "Hybrid · Petrol 92", "fuel": "petrol92", "eff": 22, "effUnit": "km/L", "maint": null,
+      "note": "Maintenance from your own bills. Fuel economy is an estimate: 20–24 km/L is typical for an Aqua in Sri Lankan driving." },
+    { "id": "petrol", "name": "Petrol car", "kind": "1.3–1.5 L hatchback or sedan", "fuel": "petrol92", "eff": 14, "effUnit": "km/L", "maint": 6.5,
+      "note": "Estimate. No hybrid battery to replace, but brakes and the engine work harder in traffic." },
+    { "id": "diesel", "name": "Diesel car", "kind": "2.0–2.5 L diesel SUV or van", "fuel": "diesel", "eff": 11, "effUnit": "km/L", "maint": 9,
+      "note": "Estimate. Larger oil changes, injectors and suspension parts cost more." },
+    { "id": "ev", "name": "Electric car", "kind": "Compact EV charged at home off-peak", "fuel": "electricity", "eff": 0.15, "effUnit": "kWh/km", "maint": 3.5,
+      "note": "Estimate. No oil, filters or spark plugs and less brake wear. Battery replacement not included." }
+  ]
+}

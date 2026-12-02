@@ -27,7 +27,7 @@
   };
   const typeC = (t) => TYPES[t] || '#888';
   const catC = (c) => CATS[c] || '#888';
-  const TABS = [['overview', 'Overview'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['docs', 'Documents'], ['info', 'Vehicle info']];
+  const TABS = [['overview', 'Overview'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['docs', 'Documents'], ['info', 'Vehicle info'], ['perkm', 'Cost per km']];
 
   const S = { range: { key: 'all', from: '', to: '' }, garage: null, cache: {}, v: null, tab: 'overview', f: { q: '', type: '', year: '', cat: '', comp: '' }, open: new Set(), lb: { list: [], i: 0 } };
   let observers = [];
@@ -322,7 +322,7 @@
   const NAV_SHORT = { overview: 'Overview', garage: 'Garage', history: 'History', parts: 'Parts', costs: 'Costs', info: 'Follow-ups', docs: 'Docs' };
   function hello(title, sub, right = '') {
     const vid = S.v ? S.v.id : S.garage.vehicles[0] && S.garage.vehicles[0].id;
-    const cur = S.v ? S.tab : '';
+    const cur = S.v ? (S.tab === 'perkm' ? 'costs' : S.tab) : '';
     const links = NAV.map(([k, l]) => {
       const href = vid ? '#' + (k === 'overview' ? vid : vid + '-' + k) : '#garage';
       return `<a class="nav-i" href="${esc(href)}" title="${esc(l)}" ${cur === k ? 'aria-current="page"' : ''}><span class="ic">${icon(k)}</span><small>${esc(NAV_SHORT[k])}</small></a>`;
@@ -409,7 +409,7 @@
     placeIndicators(); bindTheme();
     if (withRange) bindRange();
     document.title = v.plate.number + ' · Service Book';
-    ({ overview: vOverview, history: vHistory, parts: vParts, costs: vCosts, docs: vDocs, info: vInfo })[S.tab]($('#view'));
+    ({ overview: vOverview, history: vHistory, parts: vParts, costs: vCosts, docs: vDocs, info: vInfo, perkm: vPerKm })[S.tab]($('#view'));
     if (intro) setTimeout(() => { markAnimated(); const vw = $('#view'); if (vw) vw.classList.remove('intro'); }, 1200);
   }
 
@@ -742,10 +742,18 @@
     const disc = -d3.sum(items.filter((i) => i.kind === 'Discount'), (i) => i.amount);
     const gs = d.visits.filter((x) => x.type === 'General service');
     const top = d.visits.slice().sort((a, b) => b.total - a.total).slice(0, 5);
+    // Averages from the bills: over the chosen period, or from the first to the last bill for All time.
+    const [ra, rb] = bounds();
+    const spanFrom = ra || d.first.date, spanTo = rb || d.last.date;
+    const spanDays = Math.max(1, (pd(spanTo) - pd(spanFrom)) / DAY + 1);
+    const perYear = d.total / (spanDays / 365.25), perMonth = d.total / (spanDays / 30.44);
+    const spanTxt = `${fd(spanFrom)} – ${fd(spanTo)} · ${spanDays >= 365 ? (spanDays / 365.25).toFixed(1) + ' years' : n(spanDays / 30.44) + ' months'}`;
     const bars = (rows, color, maxV) => rows.map(([k, val, extra]) => `<button type="button" class="bar-row" data-k="${esc(k)}"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="width:${((val / maxV) * 100).toFixed(1)}%;background:radial-gradient(circle,${color(k)} 1.6px,transparent 2px) 0 50%/7px 12px repeat-x"></span></span><span class="bar-val">${short(val)}${extra ? ' · ' + esc(extra) : ''}</span></button>`).join('');
     el.innerHTML = `<section class="sec"><div class="kpis">
         <div class="tile kpi"><div class="l">${S.range.key === 'all' ? 'Total maintenance' : 'Maintenance spend'}</div><div class="v">${rs(d.total)}</div><div class="s">after ${rs(disc)} in discounts</div></div>
-        <div class="tile kpi"><div class="l">Cost per km</div><div class="v">${d.perKm ? 'Rs ' + nf2.format(d.perKm) : '—'}</div><div class="s">${d.perKm ? kmS(d.first.km) + ' → ' + kmS(d.last.km) : 'Needs two visits in the period'}</div></div>
+        <a class="tile kpi kpi-link" href="#${esc(v.id)}-perkm"><div class="l">Cost per km <span class="arrow sm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span></div><div class="v">${d.perKm ? 'Rs ' + nf2.format(d.perKm) : '—'}</div><div class="s">${d.perKm ? 'Facts and fuel vs EV comparison' : 'Needs two visits in the period'}</div></a>
+        <div class="tile kpi"><div class="l">Average per year</div><div class="v">${rs(perYear)}</div><div class="s">${esc(spanTxt)}</div></div>
+        <div class="tile kpi"><div class="l">Average per month</div><div class="v">${rs(perMonth)}</div><div class="s">From ${n(d.visits.length)} bill${d.visits.length === 1 ? '' : 's'} in the period</div></div>
         <div class="tile kpi"><div class="l">Average general service</div><div class="v">${gs.length ? rs(d3.mean(gs, (x) => x.total)) : '—'}</div><div class="s">${n(gs.length)} oil-and-filter-only visits</div></div>
         <div class="tile kpi"><div class="l">Biggest single bill</div><div class="v">${rs(top[0].total)}</div><div class="s">${esc(top[0].summary)}</div></div>
       </div></section>
@@ -761,6 +769,112 @@
     $$('[data-visit]', el).forEach((tr) => tr.addEventListener('click', () => openVisit(tr.dataset.visit)));
     chart($('#figYears'), drawYears);
     chart($('#figOdo'), drawOdo);
+  }
+
+  /* ---------- cost per km: facts and running-cost comparison ---------- */
+  let RC = null;
+  async function loadRC() { if (!RC) RC = await getJSON('data/running-costs.json'); return RC; }
+  function rcSaved() { try { return JSON.parse(localStorage.getItem('sb-rc') || '{}') || {}; } catch (e) { return {}; } }
+  function rcSave(o) { try { localStorage.setItem('sb-rc', JSON.stringify(o)); } catch (e) { /* storage unavailable */ } }
+
+  async function vPerKm(el) {
+    const v = S.v, d = v.d;
+    el.innerHTML = '<p class="hint">Loading running costs…</p>';
+    let rc; try { rc = await loadRC(); } catch (e) { el.innerHTML = '<p class="empty">Could not load data/running-costs.json.</p>'; return; }
+    if (S.tab !== 'perkm' || S.v !== v) return;
+    const km = d.last.km - d.first.km;
+    const days = (pd(d.last.date) - pd(d.first.date)) / DAY;
+    const perKm = d.perKm;
+    const items = d.visits.flatMap((x) => x.items).filter((i) => i.kind !== 'Discount');
+    const routine = d3.sum(items.filter((i) => i.category === 'Oil & filters' || i.category === 'Service labour'), (i) => i.amount);
+    const hvKm = (() => { const hv = d.visits.find((x) => x.items.some((i) => i.component === 'HV battery')); return hv ? { cost: d3.sum(hv.items.filter((i) => i.component === 'HV battery'), (i) => i.amount), km: d.last.km - hv.km, date: hv.date } : null; })();
+    const mine = rc.vehicles.find((x) => x.id === 'mine');
+    const saved = rcSaved();
+    const st = { km: saved.km || d.kmYear, cars: {} };
+    rc.vehicles.forEach((c) => { st.cars[c.id] = { eff: (saved.cars && saved.cars[c.id] && saved.cars[c.id].eff) || c.eff, maint: c.maint == null ? +perKm.toFixed(2) : ((saved.cars && saved.cars[c.id] && saved.cars[c.id].maint) || c.maint) }; });
+    const litres = km / st.cars.mine.eff;
+    const fuelSoFar = litres * rc.prices.petrol92.value;
+    const facts = [
+      ['Every 1,000 km', rs(perKm * 1000), 'in maintenance, on average, across all your bills.'],
+      ['Per day of driving', rs(d.total / days), `Spread over the ${n(days)} days between your first and last bill.`],
+      ['Routine servicing only', 'Rs ' + nf2.format(routine / km) + '/km', 'Oil, filters and service labour. Everything else is repairs and tyres.'],
+      hvKm ? ['HV battery so far', 'Rs ' + nf2.format(hvKm.cost / hvKm.km) + '/km', `${rs(hvKm.cost)} spread over ${kmS(hvKm.km)} since ${fd(hvKm.date)}. It gets cheaper every km you drive.`] : null,
+      ['Fuel used (estimate)', '≈ ' + n(litres) + ' L', `At ${st.cars.mine.eff} km/L over ${kmS(km)}: about ${rs(fuelSoFar)} at today's Petrol 92 price, ${(fuelSoFar / d.total).toFixed(1)}× your maintenance.`],
+      ['Distance on record', (km / 40075).toFixed(1) + '× around the Earth', `${kmS(km)} from ${fd(d.first.date)} to ${fd(d.last.date)}, about ${kmS(km / d.visits.length)} between workshop visits.`],
+    ].filter(Boolean);
+    const icons = {
+      mine: '<path d="M3 15l1.7-5a2 2 0 0 1 1.9-1.4h10.8a2 2 0 0 1 1.9 1.4L21 15v3H3z"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/><path d="M11 5l-2 3h4l-2 3"/>',
+      petrol: '<path d="M5 20V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 14 5v15M3.5 20h12M14 9h2a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8l-2.5-2.5"/><path d="M7.5 7h4"/>',
+      diesel: '<path d="M5 20V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 14 5v15M3.5 20h12M14 9h2a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8l-2.5-2.5"/><path d="M8 7h3.5M8 10h3.5"/>',
+      ev: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+    };
+    const P = rc.prices;
+    const energyPrice = (fuel) => (fuel === 'electricity' ? P.electricity.value * (1 + P.electricity.levy) : P[fuel].value);
+    const calc = (c) => {
+      const s = st.cars[c.id];
+      const energy = c.fuel === 'electricity' ? s.eff * energyPrice(c.fuel) : energyPrice(c.fuel) / s.eff;
+      return { energy, maint: s.maint, total: energy + s.maint };
+    };
+    el.innerHTML = `
+    <a class="back" href="#${esc(v.id)}-costs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Costs</a>
+    <section class="pk-hero tile">
+      <div><p class="t-sub">Maintenance cost per km, from your bills</p>
+        <div class="pk-big">Rs ${nf2.format(perKm)}<small>/km</small></div>
+        <p class="t-sub">${rs(d.total)} over ${kmS(km)} · ${fd(d.first.date)} – ${fd(d.last.date)}</p></div>
+      <div class="pk-plus"><p class="t-sub">With fuel (estimate)</p><div class="pk-mid" id="pkWithFuel">—</div><p class="t-sub">Petrol 92 at Rs ${n(P.petrol92.value)}/L, <span id="pkEffNote">${st.cars.mine.eff}</span> km/L</p></div>
+    </section>
+    <h2 class="fu-h2">Interesting facts</h2>
+    <div class="pk-facts">${facts.map(([t, big, s]) => `<div class="tile pk-fact"><span class="t-sub">${esc(t)}</span><b>${esc(big)}</b><p>${esc(s)}</p></div>`).join('')}</div>
+    <div class="pk-cmp-head">
+      <div><h2 class="fu-h2" style="margin-bottom:2px">What it costs to run</h2><p class="hint">Fuel or electricity plus maintenance, per km, at today's Sri Lankan prices. Change any number to match your own.</p></div>
+      <label class="pk-km">Km a year <input class="input" type="number" id="pkKm" min="1000" step="1000" value="${esc(st.km)}"></label>
+    </div>
+    <div class="pk-cards">${rc.vehicles.map((c) => `
+      <section class="tile pk-card" data-car="${esc(c.id)}">
+        <div class="pk-card-top"><span class="pk-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[c.id] || icons.petrol}</svg></span><span class="pk-flag" hidden>Cheapest</span></div>
+        <h3>${esc(c.name)}</h3><p class="t-sub">${esc(c.kind)}</p>
+        <div class="pk-total"><span data-o="total">—</span><small>/km</small></div>
+        <div class="pk-split"><i data-o="barE"></i><i data-o="barM"></i></div>
+        <dl class="pk-dl">
+          <div><dt><span class="sw" style="background:var(--orange)"></span>${c.fuel === 'electricity' ? 'Electricity' : 'Fuel'}</dt><dd data-o="energy">—</dd></div>
+          <div><dt><span class="sw" style="background:var(--green)"></span>Maintenance</dt><dd data-o="maint">—</dd></div>
+          <div><dt>Per month</dt><dd data-o="month">—</dd></div>
+          <div><dt>Per year</dt><dd data-o="year">—</dd></div>
+        </dl>
+        <div class="pk-inputs">
+          <label>${c.effUnit === 'kWh/km' ? 'kWh per km' : 'km per litre'}<input class="input" type="number" step="${c.effUnit === 'kWh/km' ? '0.01' : '0.5'}" min="0.01" data-i="eff" value="${esc(st.cars[c.id].eff)}"></label>
+          <label>Maintenance Rs/km<input class="input" type="number" step="0.5" min="0" data-i="maint" value="${esc(st.cars[c.id].maint)}" ${c.maint == null ? 'readonly title="From your bills"' : ''}></label>
+        </div>
+        <p class="pk-note">${esc(c.note)}</p>
+        <p class="pk-price">${esc(c.fuel === 'electricity' ? `${P.electricity.label}: Rs ${P.electricity.value}/kWh + ${P.electricity.levy * 100}% levy` : `${P[c.fuel].label}: Rs ${P[c.fuel].value}/L since ${fd(P[c.fuel].since)}`)}</p>
+      </section>`).join('')}</div>
+    <p class="hint pk-src">Prices as of ${fd(rc.updated)}: ${Object.values(P).map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.source)}</a>`).join(' · ')}. Charging on the standard domestic tariff above 180 units costs about Rs ${n(P.electricity.standard)}/kWh, roughly 3× the off-peak rate. Vehicle prices, insurance and depreciation are not included.</p>`;
+
+    const update = () => {
+      const res = rc.vehicles.map((c) => ({ c, r: calc(c) }));
+      const best = d3.min(res, (x) => x.r.total);
+      const maxT = d3.max(res, (x) => x.r.total);
+      res.forEach(({ c, r }) => {
+        const card = $(`.pk-card[data-car="${c.id}"]`, el); if (!card) return;
+        const set = (k, t) => { const e = $(`[data-o="${k}"]`, card); if (e) e.textContent = t; };
+        set('total', 'Rs ' + nf2.format(r.total)); set('energy', 'Rs ' + nf2.format(r.energy) + '/km'); set('maint', 'Rs ' + nf2.format(r.maint) + '/km');
+        set('month', rs((r.total * st.km) / 12)); set('year', rs(r.total * st.km));
+        $('[data-o="barE"]', card).style.width = ((r.energy / maxT) * 100).toFixed(1) + '%';
+        $('[data-o="barM"]', card).style.width = ((r.maint / maxT) * 100).toFixed(1) + '%';
+        const cheapest = Math.abs(r.total - best) < 1e-9;
+        card.classList.toggle('best', cheapest); $('.pk-flag', card).hidden = !cheapest;
+      });
+      const m = res.find((x) => x.c.id === 'mine');
+      if (m) { $('#pkWithFuel', el).textContent = 'Rs ' + nf2.format(m.r.total) + '/km'; $('#pkEffNote', el).textContent = st.cars.mine.eff; }
+      rcSave({ km: st.km, cars: Object.fromEntries(Object.entries(st.cars).map(([k, x]) => [k, k === 'mine' ? { eff: x.eff } : x])) });
+    };
+    $$('.pk-card input[data-i]', el).forEach((inp) => inp.addEventListener('input', () => {
+      const id = inp.closest('.pk-card').dataset.car, val = parseFloat(inp.value);
+      if (!(val > 0) && !(inp.dataset.i === 'maint' && val === 0)) return;
+      st.cars[id][inp.dataset.i] = val; update();
+    }));
+    $('#pkKm', el).addEventListener('input', (e) => { const val = parseFloat(e.target.value); if (val > 0) { st.km = val; update(); } });
+    update();
   }
 
   /* ---------- documents ---------- */
