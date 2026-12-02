@@ -56,10 +56,8 @@ svg{display:block}
 .nav-i{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;min-width:56px;color:var(--muted);padding:4px 2px}
 .nav-i small{font-size:11px;line-height:1.2;white-space:nowrap}
 .nav-i[aria-current=page]{color:var(--orange)}
-.ic{color:var(--orange)}
 .ic{width:30px;height:30px;display:grid;place-items:center;color:currentColor}
 .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-:root[data-theme=dark] 
 /* date range pills */
 .rangebar{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:0}
 .seg{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:4px;border-radius:999px;background:var(--tile);border:1px solid var(--edge);box-shadow:var(--shadow)}
