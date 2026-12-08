@@ -69,6 +69,8 @@
   // Wheel and trackpad scrolling eases to a stop. Touch scrolling stays native. Off for reduced motion.
   let lenis = null;
   function initLenis() {
+    // Native scrolling tracks the wheel 1:1, so smooth scrolling stays off unless asked for.
+    if (!S.smoothScroll) return;
     if (lenis || !window.Lenis || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     lenis = new window.Lenis({ autoRaf: true, lerp: 0.1, smoothWheel: true, wheelMultiplier: 1, allowNestedScroll: true });
   }
@@ -94,7 +96,8 @@
       if (!act) { ind.style.opacity = '0'; return; }
       const b = box.getBoundingClientRect(), a = act.getBoundingClientRect();
       const kind = ind.dataset.ind;
-      const t = kind === 'nav' ? `translate(${a.left - b.left + a.width / 2 - 2}px, ${a.bottom - b.top - 2}px)` : `translate(${a.left - b.left}px, ${a.top - b.top}px)`;
+      const sl = box.scrollLeft || 0;
+      const t = kind === 'nav' ? `translate(${a.left - b.left + sl + a.width / 2 - 2}px, ${a.bottom - b.top - 2}px)` : `translate(${a.left - b.left + sl}px, ${a.top - b.top}px)`;
       const w = kind === 'nav' ? '4px' : a.width + 'px', h = kind === 'nav' ? '4px' : a.height + 'px';
       const prev = S.ind[kind];
       ind.style.transition = 'none';
@@ -105,7 +108,7 @@
   addEventListener('resize', () => { $$('[data-ind]').forEach((i) => { i.style.transition = 'none'; }); S.ind = {}; placeIndicators(); });
 
   /* ---------- date range ---------- */
-  const RANGES = [['all', 'All time'], ['year', 'This year'], ['month', 'This month'], ['week', 'This week'], ['custom', 'Custom range']];
+  const RANGES = [['all', 'All time'], ['year', 'This year'], ['month', 'This month'], ['week', 'This week'], ['custom', 'Custom']];
   const iso = (dt) => dt.toISOString().slice(0, 10);
   const todayISO = () => { const t = new Date(); return iso(new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()))); };
   function loadRange() { try { const r = JSON.parse(localStorage.getItem('sb-range') || 'null'); if (r && RANGES.some((x) => x[0] === r.key)) return r; } catch (e) { /* storage unavailable */ } return { key: 'all', from: '', to: '' }; }
@@ -127,6 +130,8 @@
       <span class="range-label">${esc(rangeLabel())} · ${cnt ? n(cnt) + ' visit' + (cnt === 1 ? '' : 's') : 'no visits'}</span></div>`;
   }
   function bindRange() {
+    const seg = $('#rangeBar .seg'), on = seg && $('[aria-pressed=true]', seg);
+    if (seg && on && seg.scrollWidth > seg.clientWidth) seg.scrollLeft = on.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2;
     $$('[data-range]').forEach((b) => b.addEventListener('click', () => {
       const key = b.dataset.range;
       if (key === 'custom') { openRangeModal(b); return; }
@@ -312,8 +317,31 @@
   function doneBtn(a, label, compact) {
     if (!canMark(a)) return '';
     return a.local
-      ? `<button type="button" class="mark-btn undo${compact ? ' compact' : ''}" data-undo="${esc(a.id)}" aria-label="Undo: ${esc(label)}">Undo</button>`
-      : `<button type="button" class="mark-btn${compact ? ' compact' : ''}" data-done="${esc(a.id)}" aria-label="Mark as done: ${esc(label)}" title="Mark as done">${tick}${compact ? '' : '<span>Mark as done</span>'}</button>`;
+      ? `<button type="button" class="mark-btn undo${compact ? ' compact' : ''}" data-undo="${esc(a.id)}" data-title="${esc(label)}" aria-label="Undo: ${esc(label)}">Undo</button>`
+      : `<button type="button" class="mark-btn${compact ? ' compact' : ''}" data-done="${esc(a.id)}" data-title="${esc(label)}" aria-label="Mark as done: ${esc(label)}" title="Mark as done">${tick}${compact ? '' : '<span>Mark as done</span>'}</button>`;
+  }
+  let toastTimer = null;
+  function toast(msg, undo) {
+    let t = $('#toast');
+    if (!t) { document.body.insertAdjacentHTML('beforeend', '<div id="toast" class="toast" role="status" aria-live="polite"></div>'); t = $('#toast'); }
+    clearTimeout(toastTimer);
+    t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button" class="toast-undo">Undo</button>' : ''}`;
+    if (undo) $('.toast-undo', t).addEventListener('click', () => { hideToast(); undo(); });
+    t.classList.add('show');
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+  function hideToast() { const t = $('#toast'); if (t) t.classList.remove('show'); }
+  function markDone(b) {
+    const id = b.dataset.done, title = b.dataset.title || 'Reminder';
+    if (b.classList.contains('busy')) return;
+    b.classList.add('busy', 'is-done');
+    if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* not supported */ } }
+    const row = b.closest('li');
+    if (row) row.classList.add('leaving');
+    setTimeout(() => {
+      setDone(id, true);
+      toast(title + ' marked done', () => { setDone(id, false); toast(title + ' moved back to open'); });
+    }, reduceMotion() ? 120 : 320);
   }
 
   async function loadVehicle(id) {
@@ -682,8 +710,8 @@
 
     el.innerHTML = `${layoutBar()}<div class="bento">
       <section class="tile c-hero" id="hero" data-tile="hero" aria-label="Vehicle">
-        <div class="t-head"><div><h2 class="hero-name">${esc(v.make)} ${esc(v.model)}</h2><p class="t-sub">${esc(v.year)} · ${esc(v.fuel)} · ${esc(v.model_code)}</p></div>
-          <select class="sel" id="vehSel" aria-label="Choose vehicle">${vs.map((x) => `<option value="${esc(x.id)}" ${x.id === v.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+        <div class="t-head"><div><h2 class="hero-name">${esc(v.make)} ${esc(v.model)}</h2><p class="t-sub">${esc(v.year)} · ${esc(v.fuel)} · <span class="nowrap">${esc(v.model_code)}</span></p></div>
+          ${vs.length > 1 ? `<select class="sel" id="vehSel" aria-label="Choose vehicle">${vs.map((x) => `<option value="${esc(x.id)}" ${x.id === v.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
         <div class="hero-car" id="heroCar">
           ${carArt(v)}
         </div>
@@ -705,7 +733,7 @@
         <div class="dots"><i style="--c:var(--green);--w:${r ? ((r.oilVisits.length / r.visits.length) * 100).toFixed(1) : 0}%"></i></div>
         <p class="t-sub" style="margin-top:6px">${S.range.key === 'all' ? 'Since ' + fd(d.first.date) : esc(rangeLabel())}</p></section>
       <section class="tile c-kpi" data-tile="remind"><p class="t-title">Open reminders</p>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${String(openRem.length).padStart(2, '0')}</span>${urgent ? `<span class="pill r">${urgent} urgent</span>` : '<span class="pill g">All clear</span>'}</div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px"><span class="big">${String(openRem.length).padStart(2, '0')}</span>${urgent ? `<span class="pill r">${urgent} urgent</span>` : openRem.length ? '<span class="pill">None urgent</span>' : '<span class="pill g">All clear</span>'}</div>
         <div class="dots"><i style="--c:var(--red);--w:${((openRem.length / Math.max(1, rem.length)) * 100).toFixed(1)}%"></i></div>
         <p class="t-sub" style="margin-top:6px">${n(rem.length - openRem.length)} of ${n(rem.length)} completed</p></section>
 
@@ -733,7 +761,13 @@
 
     bindJobs(el);
     bindLayout($('.bento', el));
-    const sel = $('#vehSel'); sel.addEventListener('change', () => { location.hash = sel.value; });
+    const sel = $('#vehSel'); if (sel) sel.addEventListener('change', () => { location.hash = sel.value; });
+    const remList = $('#reminders .rem');
+    if (remList) {
+      const fade = () => remList.classList.toggle('fade-b', remList.scrollTop + remList.clientHeight < remList.scrollHeight - 2);
+      remList.addEventListener('scroll', fade, { passive: true });
+      const ro = new ResizeObserver(fade); ro.observe(remList); observers.push(ro);
+    }
     const cyc = (k) => { location.hash = vs[(vi + k + vs.length) % vs.length].id; };
     if ($('#vPrev')) { $('#vPrev').addEventListener('click', () => cyc(-1)); $('#vNext').addEventListener('click', () => cyc(1)); }
     const lv = $('#lastSvc'); const openLast = () => { if (!S.editing) openVisit(d.last.id); };
@@ -799,7 +833,8 @@
     const x = d3.scaleBand().domain(keys).range([m.l, W - m.r]).padding(0.25);
     const y = d3.scaleSqrt().domain([0, (d3.max(data, (o) => d3.max(o.vals)) || 1) * 1.05]).range([H - m.b, m.t]);
     const every = Math.max(1, Math.ceil(keys.length / Math.max(1, Math.floor((W - m.l) / 44))));
-    const ticks = [0, 10000, 50000, 150000, 400000].filter((t) => t <= y.domain()[1]);
+    const ticks = [];
+    [0, 10000, 50000, 150000, 400000].filter((t) => t <= y.domain()[1]).forEach((t) => { if (!ticks.length || y(ticks[ticks.length - 1]) - y(t) >= 16) ticks.push(t); });
     svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l - 6},0)`).call(d3.axisLeft(y).tickValues(ticks).tickFormat((t) => (t ? t / 1000 + 'k' : '0')).tickSize(0));
     svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b + 4})`).call(d3.axisBottom(x).tickSize(0).tickValues(keys.filter((k, i) => i % every === 0)).tickFormat(lab));
     const sub = d3.scaleBand().domain(groups.map((g) => g[0])).range([0, x.bandwidth()]).padding(0.3);
@@ -861,6 +896,8 @@
     if (!HTABS.some((t) => t[0] === S.hTab)) S.hTab = 'all';
     el.innerHTML = `<div class="htabs" role="tablist" aria-label="History view">${HTABS.map(([k, l]) => `<button type="button" role="tab" data-htab="${esc(k)}" aria-selected="${S.hTab === k}">${esc(l)}</button>`).join('')}</div><div id="hBody"></div>`;
     $$('[data-htab]', el).forEach((b) => b.addEventListener('click', () => { if (S.hTab === b.dataset.htab) return; S.hTab = b.dataset.htab; vHistory(el); }));
+    const bar = $('.htabs', el), on = $('[aria-selected=true]', bar);
+    if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
     const body = $('#hBody', el);
     if (S.hTab === 'all') historyAll(body); else historyFluid(body, S.hTab);
   }
@@ -901,11 +938,11 @@
 
   function historyAll(el) {
     const d = S.v.d, f = S.f;
+    f.year = '';
     const opt = (vals, cur, all) => `<option value="">${esc(all)}</option>` + vals.map((x) => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
     el.innerHTML = `<section class="sec"><h2>Service history</h2>
       <div class="toolbar">
         <input class="input" id="q" type="search" placeholder="Search jobs and parts, e.g. brake, filter, 2025" value="${esc(f.q)}" aria-label="Search">
-        <select class="sel" id="fYear" aria-label="Year">${opt(d.years, f.year, 'All years')}</select>
         <select class="sel" id="fType" aria-label="Visit type">${opt(Object.keys(TYPES), f.type, 'All visit types')}</select>
         <select class="sel" id="fCat" aria-label="Area">${opt(Object.keys(CATS), f.cat, 'All areas')}</select>
         <button class="pill-btn" type="button" id="fClear">Clear</button>
@@ -921,7 +958,6 @@
       redrawAll();
     };
     $('#q').addEventListener('input', (e) => { f.q = e.target.value.trim(); upd(); });
-    $('#fYear').addEventListener('change', (e) => { f.year = e.target.value; upd(); });
     $('#fType').addEventListener('change', (e) => { f.type = e.target.value; upd(); });
     $('#fCat').addEventListener('change', (e) => { f.cat = e.target.value; upd(); });
     $('#fClear').addEventListener('click', () => { S.f = { q: '', type: '', year: '', cat: '', comp: '' }; historyAll(el); });
@@ -972,7 +1008,7 @@
     if (S.tab !== 'history') { S.f = { q: '', type: '', year: '', cat: '', comp: '' }; go('history'); setTimeout(() => scrollToJob(id), 120); }
     else { vHistory($('#view')); scrollToJob(id); }
   }
-  function scrollToJob(id) { const el = $(`.job[data-id="${CSS.escape(id)}"]`); if (el) { if (lenis) lenis.scrollTo(el, { offset: -Math.max(80, (innerHeight - el.offsetHeight) / 2), duration: 0.9 }); else el.scrollIntoView({ block: 'center' }); $('.job-head', el).focus({ preventScroll: true }); } }
+  function scrollToJob(id) { const el = $(`.job[data-id="${CSS.escape(id)}"]`); if (el) { if (lenis) lenis.scrollTo(el, { offset: -Math.max(80, (innerHeight - el.offsetHeight) / 2), duration: 0.9 }); else el.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); $('.job-head', el).focus({ preventScroll: true }); } }
 
   function typeLegend() {
     return `<div class="legend" id="typeLegend">${Object.keys(TYPES).map((t) => `<button type="button" data-type="${esc(t)}" aria-pressed="${S.f.type === t}"><span class="sw" style="background:${typeC(t)}"></span>${esc(t)}</button>`).join('')}</div>`;
@@ -1412,10 +1448,14 @@
     try { S.garage = await getJSON('data/garage.json'); }
     catch (e) { $('#main').innerHTML = '<p class="empty">Could not load data/garage.json. If you opened index.html straight from disk, serve the folder instead (for example with GitHub Pages).</p>'; return; }
     addEventListener('hashchange', route);
+    const markScrolled = () => { const t = $('.topbar'); if (t) t.classList.toggle('scrolled', scrollY > 4); };
+    addEventListener('scroll', markScrolled, { passive: true });
+    new MutationObserver(markScrolled).observe($('#main'), { childList: true });
     $('#main').addEventListener('click', (e) => {
       const b = e.target.closest('[data-done],[data-undo]'); if (!b) return;
       e.preventDefault(); e.stopPropagation();
-      if (b.dataset.done) setDone(b.dataset.done, true); else setDone(b.dataset.undo, false);
+      if (b.dataset.done) markDone(b);
+      else { setDone(b.dataset.undo, false); toast((b.dataset.title || 'Reminder') + ' moved back to open'); }
     });
     if (!location.hash && S.garage.vehicles.length === 1) { location.hash = S.garage.vehicles[0].id; return; }
     route();

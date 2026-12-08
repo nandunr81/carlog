@@ -68,7 +68,7 @@ svg{display:block}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:radial-gradient(70vw 70vh at 32% -12%,rgb(40 78 74/.7),transparent 62%),radial-gradient(60vw 80vh at 104% -8%,rgb(128 30 34/.78),transparent 60%),radial-gradient(50vw 60vh at 85% 40%,rgb(70 14 22/.35),transparent 70%),linear-gradient(180deg,#0e1216,#0b0d11) fixed;background-attachment:fixed}}
 /* date range pills */
 .rangebar{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:0}
-.seg{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:4px;border-radius:999px;background:var(--tile);border:1px solid var(--edge);box-shadow:var(--shadow)}
+.seg{display:flex;flex-wrap:nowrap;max-width:100%;overflow-x:auto;scrollbar-width:none;justify-content:flex-end;gap:2px;padding:4px;border-radius:999px;background:var(--tile);border:1px solid var(--edge);box-shadow:var(--shadow)}
 .seg button{border:0;background:none;cursor:pointer;min-height:28px;padding:4px 8px 2px 12px;border-radius:999px;font-size:12px;color:var(--muted);white-space:nowrap}
 .seg{position:relative}
 .seg button{position:relative;z-index:1}
@@ -80,7 +80,8 @@ svg{display:block}
 .custom label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .input.date{flex:none;width:auto;height:32px;padding:0 10px;font-size:13px}
 .range-label{font-size:12px;color:var(--muted);align-self:flex-end;text-align:right}
-@media (max-width:600px){.seg{border-radius:20px}}
+@media (max-width:600px){.seg{border-radius:999px}}
+.seg::-webkit-scrollbar{display:none}
 
 /* tiles */
 .tile{background:var(--tile);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--shadow);padding:20px 22px;position:relative}
@@ -504,11 +505,11 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 .rem-end{display:inline-flex;align-items:center;gap:8px}
 .mark-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--faint);background:var(--tile-2);color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
 .mark-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mark-btn:hover{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+@media (hover:hover) and (pointer:fine){.mark-btn:hover{background:var(--green-soft);border-color:var(--green);color:var(--green)}}
 .mark-btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .mark-btn.compact{width:32px;padding:0}
 .mark-btn.undo.compact{width:auto;padding:0 10px}
-.mark-btn.undo:hover{background:var(--tile);border-color:var(--muted);color:inherit}
+@media (hover:hover) and (pointer:fine){.mark-btn.undo:hover{background:var(--tile);border-color:var(--muted);color:inherit}}
 .fu-btns{margin-top:10px;display:flex;gap:8px}
 
 /* predicted next service date */
@@ -518,13 +519,64 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 .pred-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 .dt .pred-s{font-size:11px;color:var(--muted);margin-top:4px}
 
-/* service history tabs */
-.htabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 4px;padding:2px 0}
+/* service history tabs: quiet text tabs with an underline */
+.htabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px;border-bottom:1px solid var(--faint)}
 .htabs::-webkit-scrollbar{display:none}
-.htabs button{flex:none;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--faint);background:var(--tile);color:var(--muted);font:inherit;font-size:13px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s}
-.htabs button:hover{color:var(--ink)}
-.htabs button[aria-selected=true]{background:var(--orange);border-color:var(--orange);color:#fff}
-.htabs button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.htabs button{position:relative;flex:none;min-height:44px;padding:0 14px;border:0;background:none;color:var(--muted);font:inherit;font-size:15px;cursor:pointer;white-space:nowrap;transition:color .15s ease,transform 100ms var(--ease-out)}
+.htabs button::after{content:'';position:absolute;left:14px;right:14px;bottom:-1px;height:2px;border-radius:2px;background:var(--orange);transform:scaleX(0);transition:transform 200ms var(--ease-out)}
+.htabs button[aria-selected=true]{color:var(--ink)}
+.htabs button[aria-selected=true]::after{transform:scaleX(1)}
+.htabs button:active{transform:scale(0.97)}
+@media (hover:hover) and (pointer:fine){.htabs button:hover{color:var(--ink)}}
+.htabs button:focus-visible{outline:2px solid var(--orange);outline-offset:-2px;border-radius:8px}
 .fl-item{display:block}
 .note-i{color:var(--muted);font-size:12px}
 .fl-tbl tr.click:hover td{background:var(--tile-2)}
+
+/* ---------- review fixes ---------- */
+.nowrap{white-space:nowrap}
+/* press feedback on the new buttons */
+.mark-btn{transition:background-color .15s,border-color .15s,color .15s,transform 100ms var(--ease-out)}
+.mark-btn:active{transform:scale(0.94)}
+.mark-btn.is-done{background:var(--green);border-color:var(--green);color:#fff}
+.mark-btn.compact,.theme-btn{position:relative}
+.mark-btn.compact::after,.theme-btn::after{content:'';position:absolute;inset:-6px;border-radius:50%}
+/* a finished reminder slides out before it moves to Completed */
+.rem li,.fu{transition:opacity 260ms var(--ease-out),transform 260ms var(--ease-out)}
+.rem li.leaving,.fu.leaving{opacity:0;transform:translateX(12px)}
+/* undo toast: a floating material above the content */
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;border-radius:999px;background:color-mix(in srgb,var(--tile-solid) 80%,transparent);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid var(--edge);box-shadow:0 12px 40px rgb(0 0 0/.22);font-size:14px;color:var(--ink);opacity:0;transform:translate(-50%,16px) scale(.98);pointer-events:none;transition:opacity 220ms var(--ease-out),transform 220ms var(--ease-out);max-width:calc(100vw - 24px)}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast-undo{min-height:36px;padding:0 16px;border-radius:999px;border:0;background:var(--orange);color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:transform 100ms var(--ease-out)}
+.toast-undo:active{transform:scale(0.96)}
+/* reminders list: fade the bottom edge while more is hidden below */
+.c-rem .rem.fade-b{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent)}
+/* sticky translucent top bar on larger screens */
+@media (min-width:721px){
+  .topbar{position:sticky;top:0;z-index:30;margin:-18px -46px 22px;padding:14px 46px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);transition:box-shadow 200ms ease}
+  .topbar.scrolled{box-shadow:0 1px 0 var(--faint),0 10px 30px rgb(0 0 0/.06)}
+}
+/* phones: bottom tab bar that stays in reach */
+@media (max-width:720px){
+  .shell{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .icons{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;overflow:visible;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-top:1px solid color-mix(in srgb,var(--edge) 60%,transparent)}
+  .nav-i{min-width:0;min-height:50px;justify-content:center}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .rangebar{align-items:stretch}.seg{justify-content:flex-start}
+  .tb-right{grid-row:auto}
+}
+/* touch screens: 44px targets */
+@media (pointer:coarse){
+  .seg button{min-height:44px;padding:4px 12px 2px}
+  .c-gauge .sel{min-height:40px}
+  .pill-btn,.sel{min-height:44px}
+}
+@media (prefers-reduced-transparency:reduce){
+  .topbar,.icons,.toast{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .rem li.leaving,.fu.leaving{transform:none}
+  .toast{transform:translate(-50%,0)}
+  .htabs button::after{transition:none}
+}
