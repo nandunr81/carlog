@@ -136,7 +136,9 @@
       const key = b.dataset.range;
       if (key === 'custom') { openRangeModal(b); return; }
       S.range = { ...S.range, key };
+      const y = scrollY;
       saveRange(); renderVehicle();
+      if (y) requestAnimationFrame(() => scrollTo(0, y));
     }));
   }
   S.range = loadRange();
@@ -406,7 +408,11 @@
         <div class="greet"><b>${esc(title)}</b><span>${esc(sub)}</span></div>${themeButton()}</div>
       <nav class="icons" aria-label="Sections"><span class="nav-ind" data-ind="nav" data-active="[aria-current=page]" aria-hidden="true"></span>${links}</nav>
       <div class="tb-right">${right}</div></header>
-      <div class="minibar" id="minibar" role="button" tabindex="-1" aria-label="Back to top"><span>${esc(sub)}</span></div>`;
+      <div class="minibar" id="minibar">
+        <button type="button" class="mb-name" title="Back to top">${esc(sub)}</button>
+        <nav class="mb-nav" aria-label="Sections">${NAV.map(([k, l]) => `<a class="mb-link" href="${esc(vid ? '#' + (k === 'overview' ? vid : vid + '-' + k) : '#garage')}" ${cur === k ? 'aria-current="page"' : ''}>${esc(NAV_SHORT[k])}</a>`).join('')}</nav>
+        <div class="mb-right">${right ? `<div class="mb-seg" role="group" aria-label="Date range">${RANGES.map(([key, l]) => `<button type="button" data-range="${key}" aria-pressed="${S.range.key === key}">${esc(l)}</button>`).join('')}</div>` : ''}</div>
+      </div>`;
   }
   function greeting() {
     const h = new Date().getHours();
@@ -1454,7 +1460,7 @@
       const t = $('.topbar'), m = $('#minibar');
       if (t && m) m.classList.toggle('show', scrollY > t.offsetTop + t.offsetHeight - 8);
     };
-    document.addEventListener('click', (e) => { if (e.target.closest('#minibar')) scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); });
+    document.addEventListener('click', (e) => { if (e.target.closest('#minibar .mb-name')) scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); });
     addEventListener('scroll', markScrolled, { passive: true });
     new MutationObserver(markScrolled).observe($('#main'), { childList: true });
     $('#main').addEventListener('click', (e) => {
