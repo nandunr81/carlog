@@ -285,10 +285,42 @@
     };
   }
 
+  /* ---------- reminders you mark done (kept in this browser) ---------- */
+  const DONE_KEY = 'sb-done-v1';
+  function loadDone() { try { return JSON.parse(localStorage.getItem(DONE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function saveDone(m) { try { localStorage.setItem(DONE_KEY, JSON.stringify(m)); } catch (e) { /* storage unavailable */ } }
+  function applyDone(v) {
+    const m = loadDone()[v.id] || {};
+    v.advisories.forEach((a) => {
+      if (!a._base) a._base = { status: a.status, done: a.done };
+      const when = m[a.id];
+      if (when && a._base.status !== 'Done') { a.status = 'Done'; a.done = when; a.local = true; }
+      else { a.status = a._base.status; a.done = a._base.done; a.local = false; }
+    });
+  }
+  function setDone(id, on) {
+    if (!S.v) return;
+    const all = loadDone(), m = all[S.v.id] || {};
+    if (on) m[id] = new Date().toLocaleDateString('en-CA'); else delete m[id];
+    if (Object.keys(m).length) all[S.v.id] = m; else delete all[S.v.id];
+    saveDone(all);
+    applyDone(S.v); S.v.d = derive(S.v);
+    const y = scrollY; renderVehicle(); requestAnimationFrame(() => scrollTo(0, y));
+  }
+  const canMark = (a) => a._base && a._base.status !== 'Done';
+  const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function doneBtn(a, label, compact) {
+    if (!canMark(a)) return '';
+    return a.local
+      ? `<button type="button" class="mark-btn undo${compact ? ' compact' : ''}" data-undo="${esc(a.id)}" aria-label="Undo: ${esc(label)}">Undo</button>`
+      : `<button type="button" class="mark-btn${compact ? ' compact' : ''}" data-done="${esc(a.id)}" aria-label="Mark as done: ${esc(label)}" title="Mark as done">${tick}${compact ? '' : '<span>Mark as done</span>'}</button>`;
+  }
+
   async function loadVehicle(id) {
     if (S.cache[id]) return S.cache[id];
     const meta = S.garage.vehicles.find((x) => x.id === id);
     const v = await getJSON(meta.file);
+    applyDone(v);
     v.d = derive(v);
     S.cache[id] = v;
     return v;
@@ -435,7 +467,8 @@
     if (v.insurance && pd(v.insurance.expiry) < Date.now()) out.push({ t: 'Insurance', s: `Notice on file expired ${fd(v.insurance.expiry)}`, p: ['a', 'Check'], c: 'var(--amber)', rank: 1 });
     v.advisories.forEach((a) => {
       const map = { Open: ['o', 'Open', 'var(--orange)', 2], Ongoing: ['a', 'Ongoing', 'var(--amber)', 3], Done: ['g', 'Completed', 'var(--green)', 4] }[a.status] || ['', a.status, 'var(--muted)', 5];
-      out.push({ t: a.text.split(' (')[0].split(';')[0], s: `Raised ${fd(a.raised)}${a.done ? ' · done ' + fd(a.done) : ''}`, p: [map[0], map[1]], c: map[2], rank: map[3] });
+      const t = a.text.split(' (')[0].split(';')[0];
+      out.push({ t, s: `Raised ${fd(a.raised)}${a.done ? ' · done ' + fd(a.done) : ''}`, p: [map[0], map[1]], c: map[2], rank: map[3], btn: doneBtn(a, t, true) });
     });
     return out.sort((a, b) => a.rank - b.rank);
   }
@@ -669,7 +702,7 @@
 
       <section class="tile c-rem" id="reminders" data-tile="rem"><div class="t-head"><div><p class="t-title">Reminders (${n(rem.length)})</p><p class="t-sub">Due dates and garage notes</p></div>
         <a class="arrow" href="#${esc(v.id)}-info" aria-label="All follow-ups"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
-        <ul class="rem">${rem.map((r) => `<li><span class="sw" style="background:${r.c}"></span><span><b>${esc(r.t)}</b><span class="s">${esc(r.s)}</span></span><span class="pill ${r.p[0]}">${esc(r.p[1])}</span></li>`).join('')}</ul></section>
+        <ul class="rem">${rem.map((r) => `<li><span class="sw" style="background:${r.c}"></span><span><b>${esc(r.t)}</b><span class="s">${esc(r.s)}</span></span><span class="rem-end"><span class="pill ${r.p[0]}">${esc(r.p[1])}</span>${r.btn || ''}</span></li>`).join('')}</ul></section>
 
         <section class="tile dt click" id="lastSvc" data-tile="last" tabindex="0" role="button" aria-label="Open the last visit"><span class="lbl">Last visit</span><div><div class="when">${fd(d.last.date)}</div><div class="ago">${n(lastVisitAgo)} days ago · ${esc(short(d.last.total))}</div></div></section>
         <section class="tile dt" data-tile="next"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div></div></section>
@@ -1103,17 +1136,18 @@
     v.advisories.forEach((a) => {
       const g = a.status === 'Open' ? 'now' : a.status === 'Ongoing' ? 'ongoing' : 'done';
       items.push({ group: g, tone: g === 'now' ? 'o' : g === 'ongoing' ? 'a' : 'g', label: a.status === 'Done' ? 'Completed' : a.status,
-        title: a.text, meta: `Raised ${fd(a.raised)} at ${kmS(a.km)}${a.done ? ' · done ' + fd(a.done) : a.status === 'Open' ? ' · open for ' + ago(a.raised) : ''}`,
-        detail: a.note || '', action: '', visit: a.done ? null : a.raised });
+        title: a.text, meta: `Raised ${fd(a.raised)} at ${kmS(a.km)}${a.done ? (a.local ? ' · marked done ' : ' · done ') + fd(a.done) : a.status === 'Open' ? ' · open for ' + ago(a.raised) : ''}`,
+        detail: a.note || '', action: '', visit: a.done ? null : a.raised, btn: doneBtn(a, a.text, false) });
     });
-    const groups = [['now', 'Needs attention', 'Overdue items, open garage advice and documents to check.'], ['ongoing', 'Ongoing care', 'Habits the garage asked you to keep up.'], ['done', 'Completed', 'Advice a later bill shows was done.']];
+    const groups = [['now', 'Needs attention', 'Overdue items, open garage advice and documents to check.'], ['ongoing', 'Ongoing care', 'Habits the garage asked you to keep up.'], ['done', 'Completed', 'Advice a later bill shows was done, or that you marked done.']];
     const count = (g) => items.filter((x) => x.group === g).length;
     const row = (x) => `<li class="fu tone-${x.tone}">
         <span class="fu-dot" aria-hidden="true"></span>
         <div class="fu-main"><div class="fu-top"><b>${esc(x.title)}</b><span class="pill ${x.tone}">${esc(x.label)}</span></div>
           <div class="fu-meta">${esc(x.meta)}</div>
           ${x.detail ? `<div class="fu-detail">${esc(x.detail)}</div>` : ''}
-          ${x.action ? `<div class="fu-action">${esc(x.action)}</div>` : ''}</div></li>`;
+          ${x.action ? `<div class="fu-action">${esc(x.action)}</div>` : ''}
+          ${x.btn ? `<div class="fu-btns">${x.btn}</div>` : ''}</div></li>`;
     const section = ([g, title, hint]) => {
       const list = items.filter((x) => x.group === g);
       if (!list.length) return '';
@@ -1324,6 +1358,11 @@
     try { S.garage = await getJSON('data/garage.json'); }
     catch (e) { $('#main').innerHTML = '<p class="empty">Could not load data/garage.json. If you opened index.html straight from disk, serve the folder instead (for example with GitHub Pages).</p>'; return; }
     addEventListener('hashchange', route);
+    $('#main').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-done],[data-undo]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      if (b.dataset.done) setDone(b.dataset.done, true); else setDone(b.dataset.undo, false);
+    });
     if (!location.hash && S.garage.vehicles.length === 1) { location.hash = S.garage.vehicles[0].id; return; }
     route();
   }

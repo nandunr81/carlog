@@ -497,3 +497,16 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
   .icons{justify-content:flex-start;overflow-x:auto;padding-bottom:4px}
 }
 @media print{.icons,.toolbar,.lightbox,.carousel,.zoom{display:none}body{background:#fff}}
+
+/* hide the overview Customise button */
+.layout-bar{display:none !important}
+/* mark reminders as done */
+.rem-end{display:inline-flex;align-items:center;gap:8px}
+.mark-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--faint);background:var(--tile-2);color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.mark-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mark-btn:hover{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.mark-btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.mark-btn.compact{width:32px;padding:0}
+.mark-btn.undo.compact{width:auto;padding:0 10px}
+.mark-btn.undo:hover{background:var(--tile);border-color:var(--muted);color:inherit}
+.fu-btns{margin-top:10px;display:flex;gap:8px}
