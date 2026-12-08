@@ -405,7 +405,8 @@
       <div class="tb-left"><a class="brand" href="#${esc(vid || 'garage')}" aria-label="Home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="58 18" stroke-linecap="round" transform="rotate(130 16 16)"/><path d="M16 16 L23.5 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/></svg></a>
         <div class="greet"><b>${esc(title)}</b><span>${esc(sub)}</span></div>${themeButton()}</div>
       <nav class="icons" aria-label="Sections"><span class="nav-ind" data-ind="nav" data-active="[aria-current=page]" aria-hidden="true"></span>${links}</nav>
-      <div class="tb-right">${right}</div></header>`;
+      <div class="tb-right">${right}</div></header>
+      <div class="minibar" id="minibar" role="button" tabindex="-1" aria-label="Back to top"><span>${esc(sub)}</span></div>`;
   }
   function greeting() {
     const h = new Date().getHours();
@@ -1448,7 +1449,12 @@
     try { S.garage = await getJSON('data/garage.json'); }
     catch (e) { $('#main').innerHTML = '<p class="empty">Could not load data/garage.json. If you opened index.html straight from disk, serve the folder instead (for example with GitHub Pages).</p>'; return; }
     addEventListener('hashchange', route);
-    const markScrolled = () => { const t = $('.topbar'); if (t) t.classList.toggle('scrolled', scrollY > 4); };
+    // Once the full top bar has scrolled away, a slim bar with just the car's name takes its place.
+    const markScrolled = () => {
+      const t = $('.topbar'), m = $('#minibar');
+      if (t && m) m.classList.toggle('show', scrollY > t.offsetTop + t.offsetHeight - 8);
+    };
+    document.addEventListener('click', (e) => { if (e.target.closest('#minibar')) scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); });
     addEventListener('scroll', markScrolled, { passive: true });
     new MutationObserver(markScrolled).observe($('#main'), { childList: true });
     $('#main').addEventListener('click', (e) => {

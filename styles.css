@@ -552,10 +552,12 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 .toast-undo:active{transform:scale(0.96)}
 /* reminders list: fade the bottom edge while more is hidden below */
 .c-rem .rem.fade-b{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent)}
-/* sticky translucent top bar on larger screens */
+/* slim bar that replaces the top bar once it has scrolled away (larger screens) */
+.minibar{display:none}
 @media (min-width:721px){
-  .topbar{position:sticky;top:0;z-index:30;margin:-18px -46px 22px;padding:14px 46px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);transition:box-shadow 200ms ease}
-  .topbar.scrolled{box-shadow:0 1px 0 var(--faint),0 10px 30px rgb(0 0 0/.06)}
+  .minibar{display:flex;align-items:center;position:fixed;top:0;left:0;right:0;z-index:30;height:44px;padding:0 max(46px,calc((100vw - 1440px) / 2));background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 1px 0 var(--faint),0 8px 24px rgb(0 0 0/.06);font-size:13px;color:var(--ink);cursor:pointer;opacity:0;transform:translateY(-100%);pointer-events:none;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+  .minibar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .minibar.show{opacity:1;transform:none;pointer-events:auto}
 }
 /* phones: bottom tab bar that stays in reach */
 @media (max-width:720px){
@@ -573,10 +575,11 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
   .pill-btn,.sel{min-height:44px}
 }
 @media (prefers-reduced-transparency:reduce){
-  .topbar,.icons,.toast{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .topbar,.icons,.toast,.minibar{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 @media (prefers-reduced-motion:reduce){
   .rem li.leaving,.fu.leaving{transform:none}
   .toast{transform:translate(-50%,0)}
   .htabs button::after{transition:none}
+  .minibar{transform:none}
 }
