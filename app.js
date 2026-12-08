@@ -135,7 +135,8 @@
     $$('[data-range]').forEach((b) => b.addEventListener('click', () => {
       const key = b.dataset.range;
       if (key === 'custom') { openRangeModal(b); return; }
-      S.range = { ...S.range, key };
+      if (key === S.range.key) return;
+      S.range = { ...S.range, key }; S.rangeSwap = true;
       const y = scrollY;
       saveRange(); renderVehicle();
       if (y) requestAnimationFrame(() => scrollTo(0, y));
@@ -231,7 +232,7 @@
       if (!RM.start) return;
       S.range = { key: 'custom', from: RM.start, to: RM.end || RM.start };
       saveRange(); renderVehicle();
-      RM.ret = $('[data-range=custom]'); closeRangeModal();
+      S.rangeSwap = true; RM.ret = $('[data-range=custom]'); closeRangeModal();
     });
   }
   rmEl().addEventListener('click', (e) => { if (e.target === rmEl()) closeRangeModal(); });
@@ -486,12 +487,16 @@
     const withRange = ['overview', 'history', 'parts', 'costs', 'docs'].includes(S.tab);
     captureIndicators();
     const intro = shouldIntro();
+    const swap = !intro && S.rangeSwap; S.rangeSwap = false;
     $('#main').innerHTML = hello(title, sub, withRange ? rangeBar() : '') + `<div id="view"${intro ? ' class="intro"' : ''}></div>`;
+    $('#main').classList.toggle('intro-in', intro);
+    $('#main').classList.toggle('swap', !!swap);
+    if (swap) setTimeout(() => $('#main').classList.remove('swap'), 260);
     placeIndicators(); bindTheme();
     if (withRange) bindRange();
     document.title = v.plate.number + ' · Service Book';
     ({ overview: vOverview, history: vHistory, parts: vParts, costs: vCosts, docs: vDocs, info: vInfo, perkm: vPerKm })[S.tab]($('#view'));
-    if (intro) setTimeout(() => { markAnimated(); const vw = $('#view'); if (vw) vw.classList.remove('intro'); }, 1200);
+    if (intro) setTimeout(() => { markAnimated(); const vw = $('#view'); if (vw) vw.classList.remove('intro'); $('#main').classList.remove('intro-in'); }, 1200);
   }
 
   /* ---------- overview (bento) ---------- */
@@ -786,6 +791,8 @@
     chart($('#map'), drawMap);
   }
 
+  // dial fill: starts as its tile lands, fast at first then settling (not a metronome)
+  const sweep = (i, N) => Math.round(170 + 430 * (1 - Math.pow(1 - i / N, 2)));
   function drawInterval(el) {
     const d = S.v.d, lo = d.lastOil;
     if (!lo) { el.innerHTML = '<p class="hint">No general service on record.</p>'; return; }
@@ -796,7 +803,7 @@
     const dots = Array.from({ length: N }, (_, i) => {
       const a = (i / N) * Math.PI * 2 - Math.PI / 2, x = 50 + 46 * Math.cos(a), y = 50 + 46 * Math.sin(a);
       const col = i < fill ? (i < half ? 'var(--green)' : 'var(--red)') : 'var(--faint)';
-      return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.35" fill="${col}"${anim ? ` class="pop" style="animation-delay:${Math.round(i * 11 + (i % 3) * 4)}ms"` : ''}/>`;
+      return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.35" fill="${col}"${anim ? ` class="pop" style="animation-delay:${sweep(i, N)}ms"` : ''}/>`;
     }).join('');
     const ticks = Array.from({ length: 28 }, (_, i) => {
       const a = (i / 28) * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
@@ -814,7 +821,7 @@
     const frac = Math.min(1, d.kmYear / 60000), N = 84, start = -Math.PI * 1.25, span = Math.PI * 1.5;
     const ticks = Array.from({ length: N }, (_, i) => {
       const a = start + (i / (N - 1)) * span, c = Math.cos(a), s = Math.sin(a), on = i / (N - 1) <= frac;
-      return `<line x1="${(50 + 40 * c).toFixed(2)}" y1="${(50 + 40 * s).toFixed(2)}" x2="${(50 + 46 * c).toFixed(2)}" y2="${(50 + 46 * s).toFixed(2)}" stroke="${on ? 'var(--orange)' : 'var(--faint)'}" stroke-opacity="${on ? (0.35 + 0.65 * (i / N)).toFixed(2) : 1}" stroke-width=".9" stroke-linecap="round"${anim ? ` class="pop" style="animation-delay:${Math.round(i * 7)}ms"` : ''}/>`;
+      return `<line x1="${(50 + 40 * c).toFixed(2)}" y1="${(50 + 40 * s).toFixed(2)}" x2="${(50 + 46 * c).toFixed(2)}" y2="${(50 + 46 * s).toFixed(2)}" stroke="${on ? 'var(--orange)' : 'var(--faint)'}" stroke-opacity="${on ? (0.35 + 0.65 * (i / N)).toFixed(2) : 1}" stroke-width=".9" stroke-linecap="round"${anim ? ` class="pop" style="animation-delay:${sweep(i, N)}ms"` : ''}/>`;
     }).join('');
     $$('svg', el).forEach((s) => s.remove());
     el.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 100 100" role="img" aria-label="About ${esc(n(d.kmYear))} km a year on a scale to 60,000">${ticks}</svg>`);
@@ -1015,7 +1022,20 @@
     if (S.tab !== 'history') { S.f = { q: '', type: '', year: '', cat: '', comp: '' }; go('history'); setTimeout(() => scrollToJob(id), 120); }
     else { vHistory($('#view')); scrollToJob(id); }
   }
-  function scrollToJob(id) { const el = $(`.job[data-id="${CSS.escape(id)}"]`); if (el) { if (lenis) lenis.scrollTo(el, { offset: -Math.max(80, (innerHeight - el.offsetHeight) / 2), duration: 0.9 }); else el.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); $('.job-head', el).focus({ preventScroll: true }); } }
+  function scrollToJob(id) {
+    const el = $(`.job[data-id="${CSS.escape(id)}"]`); if (!el) return;
+    // the card lights up as the scroll settles, not when it starts
+    let done = false;
+    const land = () => { if (done) return; done = true; el.classList.remove('arrive'); void el.offsetWidth; el.classList.add('arrive'); setTimeout(() => el.classList.remove('arrive'), 900); };
+    if (lenis) lenis.scrollTo(el, { offset: -Math.max(80, (innerHeight - el.offsetHeight) / 2), duration: 0.9, onComplete: land });
+    else {
+      const smooth = !reduceMotion(), before = scrollY;
+      el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+      if (!smooth) land();
+      else { addEventListener('scrollend', land, { once: true }); setTimeout(() => { if (scrollY === before) land(); }, 120); setTimeout(land, 1200); }
+    }
+    $('.job-head', el).focus({ preventScroll: true });
+  }
 
   function typeLegend() {
     return `<div class="legend" id="typeLegend">${Object.keys(TYPES).map((t) => `<button type="button" data-type="${esc(t)}" aria-pressed="${S.f.type === t}"><span class="sw" style="background:${typeC(t)}"></span>${esc(t)}</button>`).join('')}</div>`;

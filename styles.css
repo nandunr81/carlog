@@ -475,6 +475,31 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 @keyframes dotsIn{from{clip-path:inset(0 100% 0 0)}}
 .pop{animation:popIn 300ms var(--ease-out) both}
 @keyframes popIn{from{opacity:0}}
+
+/* ---- choreography ----
+   First Overview visit: car tile leads, greeting with it, KPI row follows in a wave,
+   the rest arrives with the reminders, and the dials sweep as their tiles land. */
+.intro-in .greet{animation:fadeIn 400ms var(--ease-out) both}
+.intro > .bento > [data-tile]{animation:tileIn 400ms var(--ease-out) both;animation-delay:var(--d,150ms)}
+.intro > .bento > [data-tile=hero]{--d:0ms;--rise:12px;animation-duration:500ms}
+.intro > .bento > [data-tile=spend]{--d:60ms}
+.intro > .bento > [data-tile=visits]{--d:100ms}
+.intro > .bento > [data-tile=remind]{--d:130ms}
+.intro > .bento > [data-tile=rem],.intro > .bento > [data-tile=last],.intro > .bento > [data-tile=next]{--rise:4px}
+.intro .dots i{animation-delay:calc(var(--d,150ms) + 120ms)}
+@keyframes tileIn{from{opacity:0;transform:translateY(var(--rise,6px))}}
+@keyframes fadeIn{from{opacity:0}}
+/* Range change: the numbers and charts update together with the pill, no stagger */
+.swap .big,.swap .hero-cost,.swap .kpi .v,.swap .when,.swap .ago,.swap .fig svg,.swap .gauge svg,.swap .range-label,.swap .dots i{animation:valIn 200ms var(--ease-out) both}
+@keyframes valIn{from{opacity:.25;filter:blur(2px)}}
+/* Jump to a visit: the card lights up as the scroll settles */
+.job.arrive{animation:arrive 900ms var(--ease-out)}
+@keyframes arrive{0%,25%{box-shadow:0 0 0 2px var(--orange),var(--shadow)}100%{box-shadow:0 0 0 2px transparent,var(--shadow)}}
+@media (prefers-reduced-motion:reduce){
+  .intro > .bento > [data-tile]{animation-name:fadeIn;animation-delay:0ms}
+  .swap .big,.swap .hero-cost,.swap .kpi .v,.swap .when,.swap .ago,.swap .fig svg,.swap .gauge svg,.swap .range-label,.swap .dots i{animation-name:fadeIn}
+  @keyframes fadeIn{from{opacity:0}}
+}
 /* bill viewer */
 .lightbox{opacity:0;transition:opacity 160ms var(--ease-out)}
 .lightbox .lb-panel{transform:scale(0.97);transition:transform 160ms var(--ease-out)}
