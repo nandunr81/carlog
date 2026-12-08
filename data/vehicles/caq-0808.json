@@ -89,7 +89,7 @@
    "text": "Replace rear LHS hub bearing",
    "status": "Open",
    "done": null,
-   "note": "Only front wheel bearings replaced (Aug 2026)"
+   "note": "Only front wheel bearings replaced (Aug 2026). Garage flagged rear bearing noise again in Dec 2026"
   },
   {
    "id": "A5",
@@ -108,6 +108,33 @@
    "status": "Open",
    "done": null,
    "note": null
+  },
+  {
+   "id": "A7",
+   "raised": "2026-12-07",
+   "km": 257236,
+   "text": "Replace brake pads",
+   "status": "Open",
+   "done": null,
+   "note": "Brake service done, pads not replaced"
+  },
+  {
+   "id": "A8",
+   "raised": "2026-12-07",
+   "km": 257236,
+   "text": "Check coolant leak",
+   "status": "Open",
+   "done": null,
+   "note": "Coolant topped up 0.3 L; radiator was refitted in Oct 2026"
+  },
+  {
+   "id": "A9",
+   "raised": "2026-12-07",
+   "km": 257236,
+   "text": "Check rear bearing noise",
+   "status": "Open",
+   "done": null,
+   "note": "Likely the rear LHS hub bearing advised in Jan 2025 (A4)"
   }
  ],
  "visits": [
@@ -1199,9 +1226,128 @@
      "note": null
     }
    ]
+  },
+  {
+   "id": "2026-12-07",
+   "date": "2026-12-07",
+   "km": 257236,
+   "garage": "Jayaratne Engineering Services",
+   "type": "General service",
+   "summary": "Lube service, oil, oil/air/cabin filters, brake service, engine clean",
+   "total": 42935,
+   "discount": 0,
+   "paid_to_garage": 42935,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": {
+    "date": "2027-06-07",
+    "km": 262236
+   },
+   "bill_image": "bills/2026-12-07.jpg",
+   "original": "originals/2026-12-07.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Engine oil",
+     "item": "Engine oil Toyota 0W-20, 4L",
+     "qty": 1,
+     "unit_price": 19350,
+     "amount": 19350,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Oil filter",
+     "item": "Oil filter VIC C-110",
+     "qty": 1,
+     "unit_price": 2350,
+     "amount": 2350,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Cabin filter",
+     "item": "Cabin filter",
+     "qty": 1,
+     "unit_price": 3250,
+     "amount": 3250,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Drain plug gasket",
+     "item": "Drain plug gasket",
+     "qty": 1,
+     "unit_price": 550,
+     "amount": 550,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Air filter",
+     "item": "Engine air filter",
+     "qty": 1,
+     "unit_price": 6550,
+     "amount": 6550,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Cooling",
+     "component": "Coolant",
+     "item": "Engine coolant Seiken Pink",
+     "qty": 0.3,
+     "unit_price": 2950,
+     "amount": 885,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Lube service",
+     "item": "Aqua/Axio lub service",
+     "qty": 1,
+     "unit_price": 2500,
+     "amount": 2500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Engine clean",
+     "item": "Aqua/Axio engine clean",
+     "qty": 1,
+     "unit_price": 4000,
+     "amount": 4000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "Brake service",
+     "item": "Aqua/Axio brake service",
+     "qty": 1,
+     "unit_price": 3500,
+     "amount": 3500,
+     "note": null
+    }
+   ]
   }
  ],
  "documents": [
+  {
+   "title": "Lube service, oil & filters, brake service, engine clean",
+   "date": "2026-12-07",
+   "kind": "Service invoice",
+   "image": "bills/2026-12-07.jpg",
+   "original": "originals/2026-12-07.pdf",
+   "visit": "2026-12-07"
+  },
   {
    "title": "Radiator replaced (reconditioned), new fan motor and cap, coolant refill",
    "date": "2026-10-16",
