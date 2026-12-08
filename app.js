@@ -307,7 +307,7 @@
     applyDone(S.v); S.v.d = derive(S.v);
     const y = scrollY; renderVehicle(); requestAnimationFrame(() => scrollTo(0, y));
   }
-  const canMark = (a) => a._base && a._base.status !== 'Done';
+  const canMark = (a) => a._base && a._base.status === 'Open';
   const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function doneBtn(a, label, compact) {
     if (!canMark(a)) return '';
@@ -670,6 +670,13 @@
     const yrRate = yr.length > 1 ? ((yr[yr.length - 1].km - yr[0].km) / ((pd(yr[yr.length - 1].date) - pd(yr[0].date)) / DAY)) * 365 : d.kmYear;
     const paceDelta = d.kmYear ? ((yrRate - d.kmYear) / d.kmYear) * 100 : 0;
     S.gaugeMode = S.gaugeMode || 'recorded';
+    // Predicted service date: when the car reaches the due mileage at the last 12 months' driving pace.
+    let pred = null;
+    if (d.due && yrRate > 0) {
+      const days = Math.max(0, (d.due.km - d.last.km) / (yrRate / 365));
+      const when = new Date(pd(d.last.date).getTime() + Math.round(days) * DAY);
+      pred = { date: when.toISOString().slice(0, 10), rate: yrRate, early: d.due.date ? pd(d.due.date) - when.getTime() > 7 * DAY : true };
+    }
 
     el.innerHTML = `${layoutBar()}<div class="bento">
       <section class="tile c-hero" id="hero" data-tile="hero" aria-label="Vehicle">
@@ -705,7 +712,7 @@
         <ul class="rem">${rem.map((r) => `<li><span class="sw" style="background:${r.c}"></span><span><b>${esc(r.t)}</b><span class="s">${esc(r.s)}</span></span><span class="rem-end"><span class="pill ${r.p[0]}">${esc(r.p[1])}</span>${r.btn || ''}</span></li>`).join('')}</ul></section>
 
         <section class="tile dt click" id="lastSvc" data-tile="last" tabindex="0" role="button" aria-label="Open the last visit"><span class="lbl">Last visit</span><div><div class="when">${fd(d.last.date)}</div><div class="ago">${n(lastVisitAgo)} days ago · ${esc(short(d.last.total))}</div></div></section>
-        <section class="tile dt" data-tile="next"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div></div></section>
+        <section class="tile dt" data-tile="next"><span class="lbl">Next service</span><div><div class="when">${d.due ? n(d.due.km) + ' km' : '—'}</div><div class="ago ${d.overdueRecorded > 0 ? 'down' : ''}">${d.due ? (d.overdueRecorded > 0 ? `${n(d.overdueRecorded)} km overdue` : `${n(d.due.km - d.estNow)} km left (est.)`) + (d.due.date ? ` · or ${fd(d.due.date)}` : '') : ''}</div>${pred ? `<div class="pred" title="Date you will likely reach ${n(d.due.km)} km, at your last-12-month pace of ${(pred.rate / 1000).toFixed(1)}K km a year"><span class="pred-dot" aria-hidden="true"></span><span>Predicted <b>${fd(pred.date)}</b></span></div><div class="pred-s">At your pace of ${(pred.rate / 1000).toFixed(1)}K km/yr${pred.early && d.due.date ? ', before the garage date' : ''}</div>` : ''}</div></section>
 
       <section class="tile c-gauge" id="interval" data-tile="interval"><div class="t-head"><div><p class="t-title">Service interval</p><p class="t-sub">Since the last oil change</p></div>
         <select class="sel" id="gMode" aria-label="Reading"><option value="recorded" ${S.gaugeMode === 'recorded' ? 'selected' : ''}>Recorded</option><option value="estimate" ${S.gaugeMode === 'estimate' ? 'selected' : ''}>Today (est.)</option></select></div>

@@ -510,3 +510,10 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 .mark-btn.undo.compact{width:auto;padding:0 10px}
 .mark-btn.undo:hover{background:var(--tile);border-color:var(--muted);color:inherit}
 .fu-btns{margin-top:10px;display:flex;gap:8px}
+
+/* predicted next service date */
+:root{--blue:light-dark(#3d6bf0,#7c9dff);--blue-soft:light-dark(#e6edff,#1a2340)}
+.dt .pred{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:3px 10px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-size:12px;white-space:nowrap}
+.dt .pred b{font-weight:600}
+.pred-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.dt .pred-s{font-size:11px;color:var(--muted);margin-top:4px}
