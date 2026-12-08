@@ -517,3 +517,14 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 .dt .pred b{font-weight:600}
 .pred-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 .dt .pred-s{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* service history tabs */
+.htabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 4px;padding:2px 0}
+.htabs::-webkit-scrollbar{display:none}
+.htabs button{flex:none;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--faint);background:var(--tile);color:var(--muted);font:inherit;font-size:13px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s}
+.htabs button:hover{color:var(--ink)}
+.htabs button[aria-selected=true]{background:var(--orange);border-color:var(--orange);color:#fff}
+.htabs button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.fl-item{display:block}
+.note-i{color:var(--muted);font-size:12px}
+.fl-tbl tr.click:hover td{background:var(--tile-2)}

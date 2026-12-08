@@ -342,7 +342,9 @@
     const veh = S.garage.vehicles.find((x) => h === x.id || h.startsWith(x.id + '-'));
     if (!veh) { S.v = null; return renderGarage(); }
     const tab = h === veh.id ? 'overview' : h.slice(veh.id.length + 1);
+    const prevTab = S.tab;
     S.tab = TABS.some((t) => t[0] === tab) ? tab : 'overview';
+    if (S.tab === 'history' && prevTab !== 'history') S.hTab = 'all';
     if (!S.v || S.v.id !== veh.id) { S.f = { q: '', type: '', year: '', cat: '', comp: '' }; S.open.clear(); }
     try { S.v = await loadVehicle(veh.id); } catch (e) { $('#main').innerHTML = '<p class="empty">Could not load this vehicle’s records.</p>'; return; }
     renderVehicle();
@@ -852,7 +854,52 @@
     return true;
   }
 
+  // Tabs on the service history page: the full list, or one fluid's own history.
+  const HTABS = [['all', 'Full history'], ['Brake fluid', 'Brake fluid'], ['Transmission fluid', 'Transmission fluid'], ['Engine oil', 'Engine oil'], ['Coolant', 'Coolant']];
   function vHistory(el) {
+    disconnect();
+    if (!HTABS.some((t) => t[0] === S.hTab)) S.hTab = 'all';
+    el.innerHTML = `<div class="htabs" role="tablist" aria-label="History view">${HTABS.map(([k, l]) => `<button type="button" role="tab" data-htab="${esc(k)}" aria-selected="${S.hTab === k}">${esc(l)}</button>`).join('')}</div><div id="hBody"></div>`;
+    $$('[data-htab]', el).forEach((b) => b.addEventListener('click', () => { if (S.hTab === b.dataset.htab) return; S.hTab = b.dataset.htab; vHistory(el); }));
+    const body = $('#hBody', el);
+    if (S.hTab === 'all') historyAll(body); else historyFluid(body, S.hTab);
+  }
+
+  function historyFluid(el, comp) {
+    const d = S.v.d;
+    const rows = d.visits.filter((x) => x.items.some((i) => i.component === comp)).map((x) => {
+      const its = x.items.filter((i) => i.component === comp);
+      return { x, its, amount: d3.sum(its, (i) => i.amount) };
+    });
+    rows.forEach((r, i) => { r.gapKm = i ? r.x.km - rows[i - 1].x.km : null; r.gapMo = i ? Math.round((pd(r.x.date) - pd(rows[i - 1].x.date)) / DAY / 30.44) : null; });
+    const last = rows[rows.length - 1];
+    const gaps = rows.filter((r) => r.gapKm != null).map((r) => r.gapKm);
+    const sinceKm = last ? d.estNow - last.x.km : null;
+    const total = d3.sum(rows, (r) => r.amount);
+    const stat = (l, v, sub) => `<div class="tile fu-stat"><span class="l">${esc(l)}</span><span class="v">${v}</span>${sub ? `<span class="l">${esc(sub)}</span>` : ''}</div>`;
+    const list = rows.slice().reverse();
+    el.innerHTML = `<section class="sec"><h2>${esc(comp)} history</h2>
+      <p class="hint">Every bill on file that includes ${esc(comp.toLowerCase())}. Tap a row to open the full bill.</p>
+      ${rows.length ? `<div class="fu-stats">
+        ${stat('Times on record', n(rows.length), '')}
+        ${stat('Last done', fd(last.x.date), kmS(last.x.km))}
+        ${stat('Since then (est.)', kmS(Math.max(0, sinceKm)), ((dd) => dd === 0 ? 'Today' : dd === 1 ? 'Yesterday' : n(dd) + ' days ago')(Math.max(0, Math.floor((Date.now() - pd(last.x.date)) / DAY))))}
+        ${stat(gaps.length ? 'Average between' : 'Total spent', gaps.length ? kmS(Math.round(d3.mean(gaps) / 100) * 100) : rs(total), gaps.length ? 'Total spent ' + rs(total) : '')}
+      </div>
+      <div class="tile scroll"><table class="tbl stack fl-tbl"><thead><tr><th>Date</th><th class="num">Km</th><th>On the bill</th><th class="num">Since previous</th><th class="num">Amount (Rs)</th></tr></thead>
+        <tbody>${list.map((r) => `<tr class="click" tabindex="0" data-visit="${esc(r.x.id)}"><td data-l="Date"><b>${fd(r.x.date)}</b><span class="note">${esc(r.x.garage)}</span></td><td class="num" data-l="Km">${n(r.x.km)}</td>
+          <td data-l="On the bill">${r.its.map((i) => `<span class="fl-item">${esc(i.item)}${+i.qty !== 1 ? ` <span class="note-i">× ${esc(+i.qty)}</span>` : ''}</span>`).join('')}${r.its.some((i) => i.note) ? `<span class="note">${esc(r.its.map((i) => i.note).filter(Boolean).join(' · '))}</span>` : ''}</td>
+          <td class="num" data-l="Since previous">${r.gapKm != null ? n(r.gapKm) + ' km<span class="note">' + n(r.gapMo) + ' months</span>' : '<span class="note">First on record</span>'}</td>
+          <td class="num" data-l="Amount">${r.amount ? nf2.format(r.amount) : '—'}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="empty">No bills on file include this yet.</p>'}
+      ${comp === 'Brake fluid' ? '<p class="hint" style="margin-top:12px">Brake services on other bills clean and adjust the brakes but do not list a brake fluid change.</p>' : ''}</section>`;
+    $$('tr[data-visit]', el).forEach((tr) => {
+      const act = () => { S.hTab = 'all'; openVisit(tr.dataset.visit); };
+      tr.addEventListener('click', act); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+    });
+  }
+
+  function historyAll(el) {
     const d = S.v.d, f = S.f;
     const opt = (vals, cur, all) => `<option value="">${esc(all)}</option>` + vals.map((x) => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
     el.innerHTML = `<section class="sec"><h2>Service history</h2>
@@ -877,7 +924,7 @@
     $('#fYear').addEventListener('change', (e) => { f.year = e.target.value; upd(); });
     $('#fType').addEventListener('change', (e) => { f.type = e.target.value; upd(); });
     $('#fCat').addEventListener('change', (e) => { f.cat = e.target.value; upd(); });
-    $('#fClear').addEventListener('click', () => { S.f = { q: '', type: '', year: '', cat: '', comp: '' }; vHistory(el); });
+    $('#fClear').addEventListener('click', () => { S.f = { q: '', type: '', year: '', cat: '', comp: '' }; historyAll(el); });
     chart($('#figTimeline'), drawTimeline);
     upd();
   }
@@ -921,7 +968,7 @@
   }
 
   function openVisit(id) {
-    S.open.add(id);
+    S.open.add(id); S.hTab = 'all';
     if (S.tab !== 'history') { S.f = { q: '', type: '', year: '', cat: '', comp: '' }; go('history'); setTimeout(() => scrollToJob(id), 120); }
     else { vHistory($('#view')); scrollToJob(id); }
   }
