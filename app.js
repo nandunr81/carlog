@@ -29,7 +29,7 @@
   const catC = (c) => CATS[c] || '#888';
   const TABS = [['overview', 'Overview'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['docs', 'Documents'], ['info', 'Vehicle info'], ['perkm', 'Cost per km']];
 
-  const S = { range: { key: 'all', from: '', to: '' }, garage: null, cache: {}, v: null, tab: 'overview', f: { q: '', type: '', year: '', cat: '', comp: '' }, open: new Set(), lb: { list: [], i: 0 } };
+  const S = { range: { key: 'all', from: '', to: '' }, garage: null, cache: {}, v: null, tab: 'overview', psort: 'area', f: { q: '', type: '', year: '', cat: '', comp: '' }, open: new Set(), lb: { list: [], i: 0 } };
   let observers = [];
 
   /* ---------- theme: auto (by time of day), light or dark ---------- */
@@ -1000,7 +1000,7 @@
         <div class="job-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</div>
         <div class="scroll"><table class="tbl stack"><thead><tr><th>Item</th><th>Area</th><th class="num">Qty</th><th class="num">Amount (Rs)</th></tr></thead>
           <tbody>${rows(parts, 'Parts and materials')}${rows(labour, 'Labour')}${rows(other, 'Tax and discounts')}</tbody>
-          <tfoot>${x.owner_parts ? `<tr><td colspan="3">Bill total</td><td class="num">${nf2.format(x.total)}</td></tr><tr><td colspan="3">Less parts you supplied (ADV/DISC on the bill)</td><td class="num">−${nf2.format(x.owner_parts)}</td></tr><tr><td colspan="3">Paid to garage</td><td class="num">${nf2.format(x.paid_to_garage)}</td></tr><tr><td colspan="3">Total cost, including your parts</td><td class="num">${nf2.format(x.total)}</td></tr>` : `<tr><td colspan="3">Total paid</td><td class="num">${nf2.format(x.total)}</td></tr>`}</tfoot></table></div>
+          <tfoot>${x.owner_parts ? `<tr><td colspan="3">Parts and work total</td><td class="num">${nf2.format(x.total)}</td></tr><tr><td colspan="3">Less parts you paid for separately</td><td class="num">−${nf2.format(x.owner_parts)}</td></tr><tr><td colspan="3">Paid to garage</td><td class="num">${nf2.format(x.paid_to_garage)}</td></tr><tr><td colspan="3">Total cost, including your parts</td><td class="num">${nf2.format(x.total)}</td></tr>` : `<tr><td colspan="3">Total paid</td><td class="num">${nf2.format(x.total)}</td></tr>`}</tfoot></table></div>
         <div class="job-actions"><button class="pill-btn primary" type="button" data-bill="${esc(x.id)}">View bill</button><a class="pill-btn" href="${esc(x.original)}" target="_blank" rel="noopener">Original file</a></div>
       </div></article>`;
   }
@@ -1049,16 +1049,25 @@
   }
 
   /* ---------- parts ---------- */
+  const PSORT = [['area', 'Sort: by area'], ['newest', 'Sort: last done, newest first'], ['oldest', 'Sort: last done, oldest first']];
+  // Components for the Parts view, filtered by area and sorted by the chosen order.
+  function partRows(d) {
+    const rows = d.components.filter((c) => !S.f.cat || c.category === S.f.cat);
+    if (S.psort === 'area') return rows;
+    const dir = S.psort === 'newest' ? -1 : 1;
+    return rows.slice().sort((a, b) => dir * (a.last.date.localeCompare(b.last.date) || a.last.km - b.last.km) || a.component.localeCompare(b.component));
+  }
   function vParts(el) {
     const d = S.v.d;
     el.innerHTML = `<section class="sec"><h2>What was done, and when</h2>
       <p class="hint">One row per part or job; each dot is a visit, bigger dots cost more. Click a dot to open that visit, or a row name to see all its visits.</p>
-      <div class="toolbar"><select class="sel" id="pCat" aria-label="Area"><option value="">All areas</option>${Object.keys(CATS).map((c) => `<option ${S.f.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="toolbar"><select class="sel" id="pCat" aria-label="Area"><option value="">All areas</option>${Object.keys(CATS).map((c) => `<option ${S.f.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+        <select class="sel" id="pSort" aria-label="Sort order">${PSORT.map(([k, l]) => `<option value="${k}" ${S.psort === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
       <div class="tile"><div class="fig" id="figMatrix"></div></div></section>
       <section class="sec"><h2>When each item was last done</h2><p class="hint">“Km since” counts to the last recorded visit (${kmS(d.last.km)}). Click a row to see every visit with that item.</p>
       <div class="tile scroll"><table class="tbl stack" id="lastTbl"><thead><tr><th>Item</th><th>Area</th><th>Last done</th><th class="num">At km</th><th class="num">Km since</th><th class="num">Times</th><th class="num">Spent (Rs)</th></tr></thead><tbody></tbody></table></div></section>`;
     const fill = () => {
-      $('#lastTbl tbody').innerHTML = d.components.filter((c) => !S.f.cat || c.category === S.f.cat).map((c) =>
+      $('#lastTbl tbody').innerHTML = partRows(d).map((c) =>
         `<tr class="click" data-comp="${esc(c.component)}" tabindex="0"><td>${esc(c.component)}</td><td><span class="pill"><span class="sw" style="background:${catC(c.category)}"></span>${esc(c.category)}</span></td><td>${fd(c.last.date)}</td><td class="num">${n(c.last.km)}</td><td class="num ${c.component === 'Engine oil' && c.since > d.interval ? 'over' : ''}">${n(c.since)}</td><td class="num">${n(c.times)}</td><td class="num">${n(c.total)}</td></tr>`).join('');
       $$('#lastTbl tr.click').forEach((tr) => {
         const act = () => { S.f = { q: '', type: '', year: '', cat: '', comp: tr.dataset.comp }; go('history'); };
@@ -1066,6 +1075,7 @@
       });
     };
     $('#pCat').addEventListener('change', (e) => { S.f.cat = e.target.value; fill(); redrawAll(); });
+    $('#pSort').addEventListener('change', (e) => { S.psort = e.target.value; fill(); redrawAll(); });
     fill();
     chart($('#figMatrix'), drawMatrix);
   }
@@ -1369,7 +1379,7 @@
 
   function drawMatrix(el) {
     const d = S.v.d;
-    const rows = d.components.filter((c) => !S.f.cat || c.category === S.f.cat);
+    const rows = partRows(d);
     const rowH = 26, m = { t: 8, r: 16, b: 28 };
     el.style.minHeight = m.t + m.b + rows.length * rowH + 'px';
     const W = el.clientWidth, H = m.t + m.b + rows.length * rowH;
