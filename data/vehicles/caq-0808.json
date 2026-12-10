@@ -115,9 +115,9 @@
    "raised": "2026-12-07",
    "km": 257236,
    "text": "Replace brake pads",
-   "status": "Open",
-   "done": null,
-   "note": "Brake service done, pads not replaced"
+   "status": "Done",
+   "done": "2026-12-10",
+   "note": "Front brake pads replaced 3 days later; listed with no charge and no pads charged on the bill"
   },
   {
    "id": "A8",
@@ -133,9 +133,9 @@
    "raised": "2026-12-07",
    "km": 257236,
    "text": "Check rear bearing noise",
-   "status": "Open",
-   "done": null,
-   "note": "A new noise: the rear LHS bearing was replaced in May 2025 (about 72,000 km earlier). Check which side it comes from"
+   "status": "Done",
+   "done": "2026-12-10",
+   "note": "The noise was the rear RHS bearing, replaced at 257,655 km (Rs 40,500 with labour). Rear LHS was done in May 2025"
   }
  ],
  "visits": [
@@ -1590,9 +1590,75 @@
      "note": null
     }
    ]
+  },
+  {
+   "id": "2026-12-10",
+   "date": "2026-12-10",
+   "km": 257655,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Repair & maintenance",
+   "summary": "Rear RHS wheel bearing replaced, front brake pads replaced, brake oil top-up",
+   "total": 42860,
+   "discount": 0,
+   "paid_to_garage": 42860,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2026-12-10.jpg",
+   "original": "originals/2026-12-10.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "Rear wheel bearings",
+     "item": "Rear RHS wheel bearing",
+     "qty": 1,
+     "unit_price": 38000,
+     "amount": 38000,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Brakes",
+     "component": "Brake fluid",
+     "item": "Brake oil Seiken BF3",
+     "qty": 0.4,
+     "unit_price": 5900,
+     "amount": 2360.0,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Suspension & drivetrain",
+     "component": "Rear wheel bearings",
+     "item": "Remove & refit rear RHS wheel bearing",
+     "qty": 1,
+     "unit_price": 2500,
+     "amount": 2500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "Brake pads",
+     "item": "Replace front brake pads",
+     "qty": 1,
+     "unit_price": 0,
+     "amount": 0,
+     "note": "Listed with no charge; no brake pads charged on this bill"
+    }
+   ]
   }
  ],
  "documents": [
+  {
+   "title": "Rear RHS wheel bearing replaced, front brake pads replaced, brake oil top-up",
+   "date": "2026-12-10",
+   "kind": "Service invoice",
+   "image": "bills/2026-12-10.jpg",
+   "original": "originals/2026-12-10.pdf",
+   "visit": "2026-12-10"
+  },
   {
    "title": "Lube service, oil & filters, brake service, engine clean",
    "date": "2026-12-07",
