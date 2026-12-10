@@ -117,7 +117,7 @@
    "text": "Replace brake pads",
    "status": "Done",
    "done": "2026-12-10",
-   "note": "Front brake pads replaced 3 days later; listed with no charge and no pads charged on the bill"
+   "note": "Front brake pads (recon, blue) replaced 3 days later; pads Rs 10,000 paid separately, fitting listed at no charge"
   },
   {
    "id": "A8",
@@ -1597,11 +1597,11 @@
    "km": 257655,
    "garage": "Jayaratne Engineering Services",
    "type": "Repair & maintenance",
-   "summary": "Rear RHS wheel bearing replaced, front brake pads replaced, brake oil top-up",
-   "total": 42860,
+   "summary": "Rear RHS wheel bearing replaced, front brake pads (recon) replaced, brake oil top-up",
+   "total": 52860,
    "discount": 0,
    "paid_to_garage": 42860,
-   "owner_parts": 0,
+   "owner_parts": 10000,
    "warranty": null,
    "next_due": null,
    "bill_image": "bills/2026-12-10.jpg",
@@ -1628,6 +1628,16 @@
      "note": null
     },
     {
+     "kind": "Part",
+     "category": "Brakes",
+     "component": "Brake pads",
+     "item": "Front brake pads, recon (blue)",
+     "qty": 1,
+     "unit_price": 10000,
+     "amount": 10000,
+     "note": "Paid separately, not on the garage bill"
+    },
+    {
      "kind": "Labour",
      "category": "Suspension & drivetrain",
      "component": "Rear wheel bearings",
@@ -1635,7 +1645,7 @@
      "qty": 1,
      "unit_price": 2500,
      "amount": 2500,
-     "note": null
+     "note": "Labour listed with no charge; pads paid separately (Rs 10,000)"
     },
     {
      "kind": "Labour",
@@ -1652,7 +1662,7 @@
  ],
  "documents": [
   {
-   "title": "Rear RHS wheel bearing replaced, front brake pads replaced, brake oil top-up",
+   "title": "Rear RHS wheel bearing replaced, front brake pads (recon) replaced, brake oil top-up",
    "date": "2026-12-10",
    "kind": "Service invoice",
    "image": "bills/2026-12-10.jpg",
