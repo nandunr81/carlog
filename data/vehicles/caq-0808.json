@@ -269,7 +269,7 @@
      "qty": 1,
      "unit_price": 510000,
      "amount": 510000,
-     "note": "12-month warranty (088YBP); service HV battery after 12 months"
+     "note": "12-month warranty; service HV battery after 12 months. Battery code 088YBP on one copy of the bill, 03XY-16, 04XY-03 on the second copy"
     }
    ]
   },
@@ -1735,6 +1735,14 @@
    "kind": "Service invoice",
    "image": "bills/2023-11-29.jpg",
    "original": "originals/2023-11-29.pdf",
+   "visit": "2023-11-29"
+  },
+  {
+   "title": "HV battery bill, second copy (battery code 03XY-16, 04XY-03)",
+   "date": "2023-11-29",
+   "kind": "Service invoice",
+   "image": "bills/2023-11-29-copy2.jpg",
+   "original": "originals/2023-11-29-copy2.pdf",
    "visit": "2023-11-29"
   },
   {
