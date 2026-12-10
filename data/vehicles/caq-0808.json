@@ -49,7 +49,8 @@
  },
  "missing": [
   "Toyota Lanka general services from import (Sep 2015, 7,994 km) to Dec 2022 (83,055 km)",
-  "Services between Jan 2025 (169,752 km) and Nov 2025 (208,807 km)",
+  "General services between Feb 2024 (135,234 km) and Sep 2024 (154,777 km)",
+  "General services between Jan 2025 (169,752 km) and Aug 2025 (197,319 km): no oil change on file for 27,567 km",
   "Services between Jan 2026 (219,202 km) and Aug 2026 (241,817 km)",
   "Receipt for the radiator, fan motor and cap fitted in Oct 2026, if paid separately",
   "Revenue licence, emission test certificates and the current insurance policy"
@@ -80,16 +81,16 @@
    "text": "A/C service",
    "status": "Open",
    "done": null,
-   "note": "No A/C service invoice on file"
+   "note": "Advised again in Aug 2025. No A/C service invoice on file"
   },
   {
    "id": "A4",
    "raised": "2025-01-25",
    "km": 169752,
    "text": "Replace rear LHS hub bearing",
-   "status": "Open",
-   "done": null,
-   "note": "Only front wheel bearings replaced (Aug 2026). Garage flagged rear bearing noise again in Dec 2026"
+   "status": "Done",
+   "done": "2025-05-15",
+   "note": "Replaced at 184,882 km (Rs 50,000). The Aug 2025 bill still listed it, carried over from the Jan 2025 advisories"
   },
   {
    "id": "A5",
@@ -98,7 +99,7 @@
    "text": "Replace air filter and cabin filter",
    "status": "Done",
    "done": "2025-11-02",
-   "note": null
+   "note": "Air filter replaced Aug 2025, cabin filter Nov 2025"
   },
   {
    "id": "A6",
@@ -134,7 +135,7 @@
    "text": "Check rear bearing noise",
    "status": "Open",
    "done": null,
-   "note": "Likely the rear LHS hub bearing advised in Jan 2025 (A4)"
+   "note": "A new noise: the rear LHS bearing was replaced in May 2025 (about 72,000 km earlier). Check which side it comes from"
   }
  ],
  "visits": [
@@ -269,6 +270,74 @@
      "unit_price": 510000,
      "amount": 510000,
      "note": "12-month warranty (088YBP); service HV battery after 12 months"
+    }
+   ]
+  },
+  {
+   "id": "2024-02-29",
+   "date": "2024-02-29",
+   "km": 135234,
+   "garage": "Jayaratne Engineering Services",
+   "type": "General service",
+   "summary": "Lube service, oil, oil filter, cabin filter, parking bulbs",
+   "total": 24714,
+   "discount": 0,
+   "paid_to_garage": 24714,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2024-02-29.jpg",
+   "original": "originals/2024-02-29.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Engine oil",
+     "item": "Toyota engine oil 0W-20",
+     "qty": 1,
+     "unit_price": 16974,
+     "amount": 16974,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Oil filter",
+     "item": "Engine oil filter",
+     "qty": 1,
+     "unit_price": 2240,
+     "amount": 2240,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Cabin filter",
+     "item": "A/C cabin filter",
+     "qty": 1,
+     "unit_price": 3000,
+     "amount": 3000,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Other",
+     "component": "Bulbs",
+     "item": "Parking bulb",
+     "qty": 2,
+     "unit_price": 250,
+     "amount": 500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Lube service",
+     "item": "Aqua/Axio lub service",
+     "qty": 1,
+     "unit_price": 2000,
+     "amount": 2000,
+     "note": null
     }
    ]
   },
@@ -631,6 +700,44 @@
    ]
   },
   {
+   "id": "2025-05-15",
+   "date": "2025-05-15",
+   "km": 184882,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Repair & maintenance",
+   "summary": "Rear LHS wheel bearing replaced",
+   "total": 50000,
+   "discount": 0,
+   "paid_to_garage": 50000,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2025-05-15.jpg",
+   "original": "originals/2025-05-15.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "Rear wheel bearings",
+     "item": "Rear LHS wheel bearing",
+     "qty": 1,
+     "unit_price": 48000,
+     "amount": 48000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Suspension & drivetrain",
+     "component": "Rear wheel bearings",
+     "item": "Remove & refit rear LHS wheel bearing",
+     "qty": 1,
+     "unit_price": 2000,
+     "amount": 2000,
+     "note": null
+    }
+   ]
+  },
+  {
    "id": "2025-05-25",
    "date": "2025-05-25",
    "km": 186190,
@@ -684,6 +791,152 @@
      "qty": 1,
      "unit_price": 3500,
      "amount": 3500,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2025-07-25",
+   "date": "2025-07-25",
+   "km": 194737,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Repair & maintenance",
+   "summary": "Front shocks refitted with new top mounts",
+   "total": 10025,
+   "discount": 0,
+   "paid_to_garage": 10025,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2025-07-25.jpg",
+   "original": "originals/2025-07-25.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "Front shocks / top mounts",
+     "item": "Top mount (Razor)",
+     "qty": 2,
+     "unit_price": 2250,
+     "amount": 4500,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "Front shocks / top mounts",
+     "item": "Rubber grease",
+     "qty": 1,
+     "unit_price": 525,
+     "amount": 525,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Suspension & drivetrain",
+     "component": "Front shocks / top mounts",
+     "item": "Remove & refit front shock absorber",
+     "qty": 2,
+     "unit_price": 2500,
+     "amount": 5000,
+     "note": null
+    }
+   ]
+  },
+  {
+   "id": "2025-08-15",
+   "date": "2025-08-15",
+   "km": 197319,
+   "garage": "Jayaratne Engineering Services",
+   "type": "Service + repairs",
+   "summary": "Lube service, oil, oil & air filters, brake service, front RHS shock refit",
+   "total": 34514,
+   "discount": 0,
+   "paid_to_garage": 34514,
+   "owner_parts": 0,
+   "warranty": null,
+   "next_due": null,
+   "bill_image": "bills/2025-08-15.jpg",
+   "original": "originals/2025-08-15.pdf",
+   "items": [
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Engine oil",
+     "item": "Engine oil Toyota 0W-20, 4L",
+     "qty": 1,
+     "unit_price": 16974,
+     "amount": 16974,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Oil filter",
+     "item": "Oil filter VIC C-110",
+     "qty": 1,
+     "unit_price": 2240,
+     "amount": 2240,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Oil & filters",
+     "component": "Air filter",
+     "item": "Engine air filter",
+     "qty": 1,
+     "unit_price": 6250,
+     "amount": 6250,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Suspension & drivetrain",
+     "component": "Front shocks / top mounts",
+     "item": "Rubber grease",
+     "qty": 1,
+     "unit_price": 550,
+     "amount": 550,
+     "note": null
+    },
+    {
+     "kind": "Part",
+     "category": "Other",
+     "component": "Bulbs",
+     "item": "Parking bulb",
+     "qty": 2,
+     "unit_price": 250,
+     "amount": 500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Service labour",
+     "component": "Lube service",
+     "item": "Aqua/Axio lub service",
+     "qty": 1,
+     "unit_price": 2000,
+     "amount": 2000,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Brakes",
+     "component": "Brake service",
+     "item": "Aqua/Axio brake service",
+     "qty": 1,
+     "unit_price": 3500,
+     "amount": 3500,
+     "note": null
+    },
+    {
+     "kind": "Labour",
+     "category": "Suspension & drivetrain",
+     "component": "Front shocks / top mounts",
+     "item": "Remove & refit front shock (RHS)",
+     "qty": 1,
+     "unit_price": 2500,
+     "amount": 2500,
      "note": null
     }
    ]
@@ -1389,12 +1642,36 @@
    "visit": "2025-08-18"
   },
   {
+   "title": "Lube service, oil, oil & air filters, brake service, front RHS shock refit",
+   "date": "2025-08-15",
+   "kind": "Service invoice",
+   "image": "bills/2025-08-15.jpg",
+   "original": "originals/2025-08-15.pdf",
+   "visit": "2025-08-15"
+  },
+  {
+   "title": "Front shocks refitted with new top mounts",
+   "date": "2025-07-25",
+   "kind": "Service invoice",
+   "image": "bills/2025-07-25.jpg",
+   "original": "originals/2025-07-25.pdf",
+   "visit": "2025-07-25"
+  },
+  {
    "title": "Brake caliper, front shock top mounts",
    "date": "2025-05-25",
    "kind": "Service invoice",
    "image": "bills/2025-05-25.jpg",
    "original": "originals/2025-05-25.pdf",
    "visit": "2025-05-25"
+  },
+  {
+   "title": "Rear LHS wheel bearing replaced",
+   "date": "2025-05-15",
+   "kind": "Service invoice",
+   "image": "bills/2025-05-15.jpg",
+   "original": "originals/2025-05-15.pdf",
+   "visit": "2025-05-15"
   },
   {
    "title": "Lube service, brake service, engine & HV clean",
@@ -1443,6 +1720,14 @@
    "image": "bills/2024-08-23.jpg",
    "original": "originals/2024-08-23.pdf",
    "visit": "2024-08-23"
+  },
+  {
+   "title": "Lube service, oil, oil filter, cabin filter, parking bulbs",
+   "date": "2024-02-29",
+   "kind": "Service invoice",
+   "image": "bills/2024-02-29.jpg",
+   "original": "originals/2024-02-29.pdf",
+   "visit": "2024-02-29"
   },
   {
    "title": "HV battery rebuilt with 20 new cells",
