@@ -634,10 +634,13 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 .tip .tip-h{font-size:12px}
 @media (hover:hover) and (pointer:fine){.split-t .bar-row:hover > span:first-child{color:var(--orange)}}
 
-/* parts: search inside the last-done card */
-.last-search{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:14px}
-.last-search .input{flex:1 1 220px;max-width:420px;min-width:0;border-color:var(--faint);background:var(--tile-2);box-shadow:none}
-.last-search .hint{margin:0;font-size:13px}
+/* parts: menus on the left of the last-done card, search on the right */
+.last-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.last-bar .sel{border-color:var(--faint);box-shadow:none}
+.last-bar .input{flex:1 1 180px;max-width:340px;min-width:0;height:40px;margin-left:auto;font-size:14px;border-color:var(--faint);background:var(--tile-2);box-shadow:none}
+.last-bar .hint{flex:0 0 100%;margin:0;font-size:13px;text-align:right}
+.last-bar .hint:empty{display:none}
+@media (max-width:720px){.last-bar .sel{flex:1 1 150px;min-width:0;text-overflow:ellipsis}.last-bar .input{flex:0 0 100%;max-width:none;height:44px;font-size:16px}.last-bar .hint{text-align:left}}
 #lastNone{margin:0;padding:14px 0}
 
 /* parts: last done or replaced */
@@ -648,3 +651,4 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 #lastTbl .bar-track,#lastTbl .bar-fill{display:block}
 @media (max-width:1100px){#lastTbl .rep-bar{display:none}}
 @media (min-width:601px) and (max-width:940px){#lastTbl th:nth-child(2),#lastTbl td:nth-child(2){display:none}}
+@media (min-width:721px) and (max-width:1100px){.last-bar{gap:8px}.last-bar .sel{font-size:13px;padding-left:14px;padding-right:32px;background-position:right 10px center}}
