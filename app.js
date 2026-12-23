@@ -1086,18 +1086,36 @@
   const ROUTINE = new Set(['Engine oil', 'Oil filter', 'Cabin filter', 'Air filter', 'Drain plug gasket', 'Lube service', 'Engine clean', 'Brake service']);
   const isGeneral = (x, i) => x.type === 'General service' || (x.type === 'Service + repairs' && ROUTINE.has(i.component));
   function costSplit(visits) {
-    const g = { total: 0, visits: 0, by: new Map() }, o = { total: 0, visits: 0, by: new Map() };
+    const side = () => ({ total: 0, visits: 0, by: new Map(), log: new Map() }); // log: every line behind a row, for its hover details
+    const g = side(), o = side();
     visits.forEach((x) => {
       const hit = new Set();
       x.items.forEach((i) => {
-        if (!i.amount) return;
         const t = isGeneral(x, i) ? g : o, k = t === g ? i.component || i.category : i.category;
+        if (!t.log.has(k)) t.log.set(k, []);
+        t.log.get(k).push({ x, i });
+        if (!i.amount) return;
         t.total += i.amount; t.by.set(k, (t.by.get(k) || 0) + i.amount); hit.add(t);
       });
       hit.forEach((t) => { t.visits += 1; });
     });
     [g, o].forEach((t) => { t.rows = Array.from(t.by).filter((r) => r[1] > 0).sort((a, b) => b[1] - a[1]); });
     return { g, o };
+  }
+  // Hover card for one row: exact amount, share, how often, when last, then the latest bills (general) or the parts and jobs (other).
+  function splitCard(t, k, general) {
+    const log = t.log.get(k) || [], total = t.by.get(k) || 0;
+    const bills = Array.from(d3.rollup(log, (r) => ({ x: r[0].x, amt: d3.sum(r, (l) => l.i.amount) }), (l) => l.x.id).values()).sort((a, b) => b.x.date.localeCompare(a.x.date));
+    const free = bills.some((b) => !b.amt), last = bills[0].x;
+    const list = general ? bills.map((b) => [fd(b.x.date), b.amt])
+      : Array.from(d3.rollup(log, (r) => d3.sum(r, (l) => l.i.amount), (l) => l.i.component || (l.i.kind === 'Tax' ? 'VAT' : l.i.kind))).filter((r) => r[1]).sort((a, b) => b[1] - a[1]);
+    const pct = (total / (t.total || 1)) * 100;
+    const MAX = list.length === 6 ? 6 : 5;
+    const row = (a, b, cls) => `<div class="tip-row${cls || ''}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+    return `<b>${esc(k)}</b>` + row('Total', rs(total), ' strong') + row('Share', (pct < 1 ? 'under 1' : Math.round(pct)) + '% of ' + (general ? 'general maintenance' : 'other work'))
+      + row(bills.length === 1 ? 'Bill' : 'Bills', bills.length + (general && bills.length > 1 && !free ? ' · average ' + rs(total / bills.length) : '')) + row('Last done', fd(last.date) + ' · ' + kmS(last.km))
+      + `<div class="tip-list"><span class="tip-h">${general ? (list.length > MAX ? 'Latest bills' : 'Each bill') : 'What it was spent on'}</span>`
+      + list.slice(0, MAX).map(([a, v]) => row(a, v ? rs(v) : 'No charge')).join('') + (list.length > MAX ? `<span>and ${list.length - MAX} more</span>` : '') + '</div>';
   }
   function vCosts(el) {
     const v = S.v, d = v.r;
@@ -1127,7 +1145,7 @@
         <div class="tile kpi"><div class="l">Average general service</div><div class="v">${gs.length ? rs(d3.mean(gs, (x) => x.total)) : '—'}</div><div class="s">${n(gs.length)} oil-and-filter-only visits</div></div>
         <div class="tile kpi"><div class="l">Biggest single bill</div><div class="v">${rs(top[0].total)}</div><div class="s">${esc(top[0].summary)}</div></div>
       </div></section>
-      <section class="sec"><h2>General maintenance and other work</h2><p class="hint">When one bill covers a service and a repair, its cost is divided between the two.</p>
+      <section class="sec"><h2>General maintenance and other work</h2><p class="hint">When one bill covers a service and a repair, its cost is divided between the two. Point at a row for details, or click it to see its visits.</p>
         <div class="split-bar" role="img" aria-label="General maintenance ${gPct}%, other work ${100 - gPct}%"><i style="flex:${sp.g.total} 0 0;background:var(--green)"></i><i style="flex:${sp.o.total} 0 0;background:var(--orange)"></i></div>
         <div class="grid2">
           ${splitTile('splitGeneral', 'General maintenance', sp.g, gPct, 'var(--green)', () => 'var(--green)', 'Oil changes with filters, lube service, engine clean and brake service.')}
@@ -1140,8 +1158,14 @@
           <h2 style="margin-top:22px">Biggest bills</h2><div class="tile scroll"><table class="tbl"><tbody>${top.map((x) => `<tr class="click" data-visit="${esc(x.id)}"><td>${fd(x.date)}</td><td>${esc(x.summary)}</td><td class="num">${n(x.total)}</td></tr>`).join('')}</tbody></table></div></div>
       </section>
       <section class="sec"><h2>Odometer over time</h2><p class="hint">Reading at each visit; the hollow dot is today’s estimate, the dashed line the next service point.</p><div class="tile"><div class="fig" id="figOdo"></div></div></section>`;
-    $$('#splitGeneral .bar-row').forEach((b) => b.addEventListener('click', () => { S.f = { q: '', type: '', year: '', cat: '', comp: b.dataset.k }; go('history'); }));
-    $$('#splitOther .bar-row').forEach((b) => b.addEventListener('click', () => { S.f = { q: '', type: '', year: '', cat: b.dataset.k, comp: '' }; go('history'); }));
+    [['#splitGeneral', sp.g, true], ['#splitOther', sp.o, false]].forEach(([sel, t, general]) => $$(sel + ' .bar-row').forEach((b) => {
+      const k = b.dataset.k, card = () => splitCard(t, k, general);
+      b.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') showTipHtml(e, card()); });
+      b.addEventListener('pointerleave', closeTip);
+      b.addEventListener('focus', () => { if (!b.matches(':focus-visible')) return; const r = b.getBoundingClientRect(); showTipHtml({ clientX: r.left + r.width / 3, clientY: r.bottom - 8 }, card()); });
+      b.addEventListener('blur', closeTip);
+      b.addEventListener('click', () => { closeTip(); S.f = { q: '', type: '', year: '', cat: general ? '' : k, comp: general ? k : '' }; go('history'); });
+    }));
     $$('#catBars .bar-row').forEach((b) => b.addEventListener('click', () => { S.f = { q: '', type: '', year: '', cat: b.dataset.k, comp: '' }; go('history'); }));
     $$('#typeBars .bar-row').forEach((b) => b.addEventListener('click', () => { S.f = { q: '', type: b.dataset.k, year: '', cat: '', comp: '' }; go('history'); }));
     $$('[data-visit]', el).forEach((tr) => tr.addEventListener('click', () => openVisit(tr.dataset.visit)));
@@ -1360,8 +1384,9 @@
   function redrawAll() { $$('.fig').forEach((f) => f._draw && f._draw()); }
 
   const tip = $('#tip');
-  function showTip(ev, title, lines) {
-    tip.innerHTML = `<b>${esc(title)}</b>` + lines.map((l) => `<span>${esc(l)}</span>`).join('');
+  function showTip(ev, title, lines) { showTipHtml(ev, `<b>${esc(title)}</b>` + lines.map((l) => `<span>${esc(l)}</span>`).join('')); }
+  function showTipHtml(ev, html) {
+    tip.innerHTML = html;
     tip.hidden = false;
     const w = tip.offsetWidth, h = tip.offsetHeight;
     let x = ev.clientX + 14, y = ev.clientY + 14;

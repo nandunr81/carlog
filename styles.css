@@ -627,3 +627,9 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 .split-t .t-title{display:flex;align-items:center;gap:8px}
 .split-v{font-size:clamp(26px,2.6vw,36px);line-height:1.1;margin-top:10px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .split-n{margin:10px 0 16px;font-size:13px}
+.tip-row{display:flex;justify-content:space-between;gap:20px;margin-top:3px;font-variant-numeric:tabular-nums}
+.tip-row span:last-child{color:var(--ink);text-align:right;white-space:nowrap}
+.tip-row.strong span:last-child{font-weight:500}
+.tip-list{border-top:1px solid var(--faint);margin-top:8px;padding-top:6px}
+.tip .tip-h{font-size:12px}
+@media (hover:hover) and (pointer:fine){.split-t .bar-row:hover > span:first-child{color:var(--orange)}}
