@@ -639,3 +639,11 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 .last-search .input{flex:1 1 220px;max-width:420px;min-width:0;border-color:var(--faint);background:var(--tile-2);box-shadow:none}
 .last-search .hint{margin:0;font-size:13px}
 #lastNone{margin:0;padding:14px 0}
+
+/* parts: replaced parts and how long each has run */
+.rep-n{display:inline-flex;align-items:center;gap:8px}
+#repTbl td{vertical-align:middle}
+#repTbl .rep-bar{width:26%;min-width:120px}
+#repTbl .bar-track,#repTbl .bar-fill{display:block}
+.rep-v{font-size:15px}
+@media (max-width:640px){#repTbl .rep-bar{display:none}}

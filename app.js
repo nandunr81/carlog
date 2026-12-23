@@ -1057,6 +1057,36 @@
     const dir = S.psort === 'newest' ? 1 : -1; // newest = fewest km since it was done
     return rows.slice().sort((a, b) => dir * (a.since - b.since) || a.component.localeCompare(b.component));
   }
+  // Physical parts fitted, read from the bills' part lines. Fluids, grease and small fittings are left out.
+  const FLUIDS = new Set(['Engine oil', 'Coolant', 'Transmission fluid', 'Brake fluid']);
+  function partNames(i) {
+    const c = i.component;
+    if (i.kind !== 'Part' || !c || FLUIDS.has(c) || /grease|valve|weight|^misc$/i.test(i.item)) return [];
+    if (/wheel bearings$/.test(c)) { // each side runs its own life; a line with no side covers both
+      const end = c.split(' ')[0], l = /\bLHS\b/i.test(i.item), r = /\bRHS\b/i.test(i.item);
+      return [...(l || !r ? [end + ' left wheel bearing'] : []), ...(r || !l ? [end + ' right wheel bearing'] : [])];
+    }
+    if (c === 'Brake caliper') return [/kit/i.test(i.item) ? 'Brake caliper repair kit' : c];
+    if (c === 'Radiator') return [/cap/i.test(i.item) ? 'Radiator pressure cap' : c];
+    if (c === 'Front shocks / top mounts') return ['Front shock top mounts'];
+    return [c === 'HV battery' ? 'HV battery cells' : c];
+  }
+  function replacedParts(d) {
+    const m = new Map();
+    d.visits.forEach((x) => x.items.forEach((i) => partNames(i).forEach((name) => {
+      const p = m.get(name) || { name, component: i.component, category: i.category, on: new Map() };
+      p.on.set(x.id, { x, i }); m.set(name, p);
+    })));
+    return Array.from(m.values()).map((p) => { const l = Array.from(p.on.values()).pop(); return { ...p, last: l.x, item: l.i.item, times: p.on.size, run: d.last.km - l.x.km }; })
+      .sort((a, b) => b.run - a.run || a.last.date.localeCompare(b.last.date) || a.name.localeCompare(b.name));
+  }
+  // Time from a date to today, as "2 years 3 months"; days when under a month.
+  function runTime(date) {
+    const a = pd(date), t = new Date(), now = new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()));
+    const mo = d3.utcMonth.count(a, now) - (now.getUTCDate() < a.getUTCDate() ? 1 : 0), u = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+    if (mo < 1) return u(Math.max(0, Math.round((now - a) / DAY)), 'day');
+    return [mo >= 12 ? u(Math.floor(mo / 12), 'year') : '', mo % 12 ? u(mo % 12, 'month') : ''].filter(Boolean).join(' ');
+  }
   function vParts(el) {
     const d = S.v.d;
     el.innerHTML = `<section class="sec"><h2>What was done, and when</h2>
@@ -1064,9 +1094,24 @@
       <div class="toolbar"><select class="sel" id="pCat" aria-label="Area"><option value="">All areas</option>${Object.keys(CATS).map((c) => `<option ${S.f.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
         <select class="sel" id="pSort" aria-label="Sort order">${PSORT.map(([k, l]) => `<option value="${k}" ${S.psort === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
       <div class="tile"><div class="fig" id="figMatrix"></div></div></section>
+      <section class="sec"><h2>Parts replaced</h2><p class="hint">How far and how long each part has run since it was fitted, longest first. Km run counts to the last recorded visit (${kmS(d.last.km)}); the smaller figure is an estimate for today. Click a row to see its visits.</p>
+      <div class="tile"><div class="scroll"><table class="tbl stack" id="repTbl"><thead><tr><th>Part</th><th>Replaced on</th><th aria-hidden="true"></th><th class="num">Km run since</th><th class="num">Time run since</th></tr></thead><tbody></tbody></table></div><p class="hint" id="repNone" style="margin:0" hidden>No parts replaced in this area on record.</p></div></section>
       <section class="sec"><h2>When each item was last done</h2><p class="hint">“Km since” counts to the last recorded visit (${kmS(d.last.km)}). Click a row to see every visit with that item.</p>
       <div class="tile"><div class="last-search"><input class="input" id="lastQ" type="search" placeholder="Search this list, e.g. brake, filter, Oct 2024" aria-label="Search when each item was last done" autocomplete="off"><span class="hint" id="lastN" role="status"></span></div>
       <div class="scroll"><table class="tbl stack" id="lastTbl"><thead><tr><th>Item</th><th>Area</th><th>Last done</th><th class="num">At km</th><th class="num">Km since</th><th class="num">Times</th><th class="num">Spent (Rs)</th></tr></thead><tbody></tbody></table></div><p class="hint" id="lastNone" hidden></p></div></section>`;
+    const fillRep = () => {
+      const all = replacedParts(d), rows = all.filter((p) => !S.f.cat || p.category === S.f.cat), max = all.length ? all[0].run || 1 : 1;
+      $('#repNone').hidden = rows.length > 0; $('#repTbl').hidden = !rows.length;
+      $('#repTbl tbody').innerHTML = rows.map((p) => `<tr class="click" data-comp="${esc(p.component)}" tabindex="0"><td data-l="Part"><span class="rep-n"><span class="sw" style="background:${catC(p.category)}"></span>${esc(p.name)}</span>${p.item.toLowerCase() === p.name.toLowerCase() ? '' : `<span class="note">${esc(p.item)}</span>`}</td>
+        <td data-l="Replaced on">${fd(p.last.date)}<span class="note">at ${kmS(p.last.km)}${p.times > 1 ? ` · ${p.times} times on record` : ''}</span></td>
+        <td class="rep-bar" aria-hidden="true"><span class="bar-track"><span class="bar-fill" style="width:${((p.run / max) * 100).toFixed(1)}%;background:radial-gradient(circle,${catC(p.category)} 1.6px,transparent 2px) 0 50%/7px 12px repeat-x"></span></span></td>
+        <td class="num" data-l="Km run since"><span class="rep-v">${kmS(p.run)}</span><span class="note">about ${kmS(Math.max(p.run, Math.round((d.estNow - p.last.km) / 100) * 100))} today</span></td>
+        <td class="num" data-l="Time run since"><span class="rep-v">${runTime(p.last.date)}</span></td></tr>`).join('');
+      $$('#repTbl tr.click').forEach((tr) => {
+        const act = () => { S.f = { q: '', type: '', year: '', cat: '', comp: tr.dataset.comp }; go('history'); };
+        tr.addEventListener('click', act); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') act(); });
+      });
+    };
     const fill = () => {
       const all = partRows(d), q = $('#lastQ').value.trim(), words = q.toLowerCase().split(/\s+/).filter(Boolean);
       const rows = all.filter((c) => { const t = `${c.component} ${c.category} ${fd(c.last.date)}`.toLowerCase(); return words.every((w) => t.includes(w)); });
@@ -1081,8 +1126,9 @@
       });
     };
     $('#lastQ').addEventListener('input', fill);
-    $('#pCat').addEventListener('change', (e) => { S.f.cat = e.target.value; fill(); redrawAll(); });
+    $('#pCat').addEventListener('change', (e) => { S.f.cat = e.target.value; fill(); fillRep(); redrawAll(); });
     $('#pSort').addEventListener('change', (e) => { S.psort = e.target.value; fill(); redrawAll(); });
+    fillRep();
     fill();
     chart($('#figMatrix'), drawMatrix);
   }
