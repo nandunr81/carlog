@@ -640,10 +640,11 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 .last-search .hint{margin:0;font-size:13px}
 #lastNone{margin:0;padding:14px 0}
 
-/* parts: replaced parts and how long each has run */
-.rep-n{display:inline-flex;align-items:center;gap:8px}
-#repTbl td{vertical-align:middle}
-#repTbl .rep-bar{width:26%;min-width:120px}
-#repTbl .bar-track,#repTbl .bar-fill{display:block}
-.rep-v{font-size:15px}
-@media (max-width:640px){#repTbl .rep-bar{display:none}}
+/* parts: last done or replaced */
+#lastTbl td{vertical-align:middle}
+#lastTbl td:nth-child(3) .note{white-space:nowrap}
+#lastTbl .rep-n{font-weight:500}
+#lastTbl .rep-bar{width:11%;min-width:80px}
+#lastTbl .bar-track,#lastTbl .bar-fill{display:block}
+@media (max-width:1100px){#lastTbl .rep-bar{display:none}}
+@media (min-width:601px) and (max-width:940px){#lastTbl th:nth-child(2),#lastTbl td:nth-child(2){display:none}}
