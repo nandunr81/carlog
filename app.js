@@ -29,7 +29,7 @@
   const catC = (c) => CATS[c] || '#888';
   const TABS = [['overview', 'Overview'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['docs', 'Documents'], ['info', 'Vehicle info'], ['perkm', 'Cost per km']];
 
-  const S = { range: { key: 'all', from: '', to: '' }, garage: null, cache: {}, v: null, tab: 'overview', psort: 'area', f: { q: '', type: '', year: '', cat: '', comp: '' }, open: new Set(), lb: { list: [], i: 0 } };
+  const S = { range: { key: 'all', from: '', to: '' }, garage: null, cache: {}, v: null, tab: 'overview', psort: 'run', f: { q: '', type: '', year: '', cat: '', comp: '' }, open: new Set(), lb: { list: [], i: 0 } };
   let observers = [];
 
   /* ---------- theme: auto (by time of day), light or dark ---------- */
@@ -1049,13 +1049,13 @@
   }
 
   /* ---------- parts ---------- */
-  const PSORT = [['area', 'Sort: by area'], ['newest', 'Sort: last done, newest first'], ['oldest', 'Sort: last done, oldest first']];
+  const PSORT = [['run', 'Sort: km since done, biggest first'], ['area', 'Sort: by area'], ['newest', 'Sort: last done, newest first']];
   // Components for the Parts view, filtered by area and sorted by the chosen order.
   function partRows(d) {
     const rows = d.components.filter((c) => !S.f.cat || c.category === S.f.cat);
     if (S.psort === 'area') return rows;
-    const dir = S.psort === 'newest' ? -1 : 1;
-    return rows.slice().sort((a, b) => dir * (a.last.date.localeCompare(b.last.date) || a.last.km - b.last.km) || a.component.localeCompare(b.component));
+    const dir = S.psort === 'newest' ? 1 : -1; // newest = fewest km since it was done
+    return rows.slice().sort((a, b) => dir * (a.since - b.since) || a.component.localeCompare(b.component));
   }
   function vParts(el) {
     const d = S.v.d;
