@@ -1105,15 +1105,15 @@
   }
   function vParts(el) {
     const d = S.v.d;
-    el.innerHTML = `<section class="sec"><h2>What was done, and when</h2>
-      <p class="hint">One row per part or job; each dot is a visit, bigger dots cost more. Click a dot to open that visit, or a row name to see all its visits.</p>
+    el.innerHTML = `<section class="sec"><h2>When each item was last done or replaced</h2><p class="hint">Parts count from the day they were fitted, everything else from the last time it was done. Km counts to the last recorded visit (${kmS(d.last.km)}); the smaller figure is an estimate for today. Click a row to see its visits.</p>
       <div class="toolbar"><select class="sel" id="pCat" aria-label="Area"><option value="">All areas</option>${Object.keys(CATS).map((c) => `<option ${S.f.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
         <select class="sel" id="pSort" aria-label="Sort order">${PSORT.map(([k, l]) => `<option value="${k}" ${S.psort === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
-      <div class="tile"><div class="fig" id="figMatrix"></div></div></section>
-      <section class="sec"><h2>When each item was last done or replaced</h2><p class="hint">Parts count from the day they were fitted, everything else from the last time it was done. Km counts to the last recorded visit (${kmS(d.last.km)}); the smaller figure is an estimate for today. Click a row to see its visits.</p>
       <div class="tile"><div class="last-search"><input class="input" id="lastQ" type="search" placeholder="Search this list, e.g. brake, filter, Oct 2024" aria-label="Search this list" autocomplete="off">
         <select class="sel" id="lastKind" aria-label="Show"><option value="">Parts and jobs</option><option value="part">Parts replaced only</option><option value="job">Fluids and jobs only</option></select><span class="hint" id="lastN" role="status"></span></div>
-      <div class="scroll"><table class="tbl stack" id="lastTbl"><thead><tr><th>Item</th><th>Area</th><th>Last done or replaced</th><th class="rep-bar" aria-hidden="true"></th><th class="num">Km since</th><th class="num">Time since</th><th class="num">Times</th><th class="num">Spent (Rs)</th></tr></thead><tbody></tbody></table></div><p class="hint" id="lastNone" hidden></p></div></section>`;
+      <div class="scroll"><table class="tbl stack" id="lastTbl"><thead><tr><th>Item</th><th>Area</th><th>Last done or replaced</th><th class="rep-bar" aria-hidden="true"></th><th class="num">Km since</th><th class="num">Time since</th><th class="num">Times</th><th class="num">Spent (Rs)</th></tr></thead><tbody></tbody></table></div><p class="hint" id="lastNone" hidden></p></div></section>
+      <section class="sec"><h2>What was done, and when</h2>
+      <p class="hint">One row per part or job; each dot is a visit, bigger dots cost more. Click a dot to open that visit, or a row name to see all its visits.</p>
+      <div class="tile"><div class="fig" id="figMatrix"></div></div></section>`;
     const everything = lastRows(d), maxRun = Math.max(1, d3.max(everything, (r) => r.since));
     const fill = () => {
       const q = $('#lastQ').value.trim(), words = q.toLowerCase().split(/\s+/).filter(Boolean), kind = $('#lastKind').value;
