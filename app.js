@@ -1065,15 +1065,22 @@
         <select class="sel" id="pSort" aria-label="Sort order">${PSORT.map(([k, l]) => `<option value="${k}" ${S.psort === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
       <div class="tile"><div class="fig" id="figMatrix"></div></div></section>
       <section class="sec"><h2>When each item was last done</h2><p class="hint">“Km since” counts to the last recorded visit (${kmS(d.last.km)}). Click a row to see every visit with that item.</p>
-      <div class="tile scroll"><table class="tbl stack" id="lastTbl"><thead><tr><th>Item</th><th>Area</th><th>Last done</th><th class="num">At km</th><th class="num">Km since</th><th class="num">Times</th><th class="num">Spent (Rs)</th></tr></thead><tbody></tbody></table></div></section>`;
+      <div class="tile"><div class="last-search"><input class="input" id="lastQ" type="search" placeholder="Search this list, e.g. brake, filter, Oct 2024" aria-label="Search when each item was last done" autocomplete="off"><span class="hint" id="lastN" role="status"></span></div>
+      <div class="scroll"><table class="tbl stack" id="lastTbl"><thead><tr><th>Item</th><th>Area</th><th>Last done</th><th class="num">At km</th><th class="num">Km since</th><th class="num">Times</th><th class="num">Spent (Rs)</th></tr></thead><tbody></tbody></table></div><p class="hint" id="lastNone" hidden></p></div></section>`;
     const fill = () => {
-      $('#lastTbl tbody').innerHTML = partRows(d).map((c) =>
-        `<tr class="click" data-comp="${esc(c.component)}" tabindex="0"><td>${esc(c.component)}</td><td><span class="pill"><span class="sw" style="background:${catC(c.category)}"></span>${esc(c.category)}</span></td><td>${fd(c.last.date)}</td><td class="num">${n(c.last.km)}</td><td class="num ${c.component === 'Engine oil' && c.since > d.interval ? 'over' : ''}">${n(c.since)}</td><td class="num">${n(c.times)}</td><td class="num">${n(c.total)}</td></tr>`).join('');
+      const all = partRows(d), q = $('#lastQ').value.trim(), words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const rows = all.filter((c) => { const t = `${c.component} ${c.category} ${fd(c.last.date)}`.toLowerCase(); return words.every((w) => t.includes(w)); });
+      $('#lastN').textContent = words.length ? `${rows.length} of ${all.length} items` : '';
+      $('#lastNone').hidden = rows.length > 0; $('#lastTbl').hidden = !rows.length;
+      $('#lastNone').textContent = rows.length ? '' : `Nothing here matches “${q}”${S.f.cat ? ' in ' + S.f.cat : ''}.`;
+      $('#lastTbl tbody').innerHTML = rows.map((c) =>
+        `<tr class="click" data-comp="${esc(c.component)}" tabindex="0"><td data-l="Item">${esc(c.component)}</td><td data-l="Area"><span class="pill"><span class="sw" style="background:${catC(c.category)}"></span>${esc(c.category)}</span></td><td data-l="Last done">${fd(c.last.date)}</td><td class="num" data-l="At km">${n(c.last.km)}</td><td class="num ${c.component === 'Engine oil' && c.since > d.interval ? 'over' : ''}" data-l="Km since">${n(c.since)}</td><td class="num" data-l="Times">${n(c.times)}</td><td class="num" data-l="Spent (Rs)">${n(c.total)}</td></tr>`).join('');
       $$('#lastTbl tr.click').forEach((tr) => {
         const act = () => { S.f = { q: '', type: '', year: '', cat: '', comp: tr.dataset.comp }; go('history'); };
         tr.addEventListener('click', act); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') act(); });
       });
     };
+    $('#lastQ').addEventListener('input', fill);
     $('#pCat').addEventListener('change', (e) => { S.f.cat = e.target.value; fill(); redrawAll(); });
     $('#pSort').addEventListener('change', (e) => { S.psort = e.target.value; fill(); redrawAll(); });
     fill();

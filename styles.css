@@ -633,3 +633,9 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
 .tip-list{border-top:1px solid var(--faint);margin-top:8px;padding-top:6px}
 .tip .tip-h{font-size:12px}
 @media (hover:hover) and (pointer:fine){.split-t .bar-row:hover > span:first-child{color:var(--orange)}}
+
+/* parts: search inside the last-done card */
+.last-search{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:14px}
+.last-search .input{flex:1 1 220px;max-width:420px;min-width:0;border-color:var(--faint);background:var(--tile-2);box-shadow:none}
+.last-search .hint{margin:0;font-size:13px}
+#lastNone{margin:0;padding:14px 0}
