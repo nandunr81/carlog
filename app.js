@@ -1081,6 +1081,24 @@
   }
 
   /* ---------- costs ---------- */
+  // General maintenance: a General service bill counts in full; on a Service + repairs bill only the routine service lines count.
+  // Everything else (repairs, tyres, battery, bills with no oil change) is other work.
+  const ROUTINE = new Set(['Engine oil', 'Oil filter', 'Cabin filter', 'Air filter', 'Drain plug gasket', 'Lube service', 'Engine clean', 'Brake service']);
+  const isGeneral = (x, i) => x.type === 'General service' || (x.type === 'Service + repairs' && ROUTINE.has(i.component));
+  function costSplit(visits) {
+    const g = { total: 0, visits: 0, by: new Map() }, o = { total: 0, visits: 0, by: new Map() };
+    visits.forEach((x) => {
+      const hit = new Set();
+      x.items.forEach((i) => {
+        if (!i.amount) return;
+        const t = isGeneral(x, i) ? g : o, k = t === g ? i.component || i.category : i.category;
+        t.total += i.amount; t.by.set(k, (t.by.get(k) || 0) + i.amount); hit.add(t);
+      });
+      hit.forEach((t) => { t.visits += 1; });
+    });
+    [g, o].forEach((t) => { t.rows = Array.from(t.by).filter((r) => r[1] > 0).sort((a, b) => b[1] - a[1]); });
+    return { g, o };
+  }
   function vCosts(el) {
     const v = S.v, d = v.r;
     if (!d) { el.innerHTML = '<section class="sec"><div class="tile"><p class="hint" style="margin:0">No bills in this period. Pick a wider range above.</p></div></section>'; return; }
@@ -1097,6 +1115,10 @@
     const perYear = d.total / (spanDays / 365.25), perMonth = d.total / (spanDays / 30.44);
     const spanTxt = `${fd(spanFrom)} – ${fd(spanTo)} · ${spanDays >= 365 ? (spanDays / 365.25).toFixed(1) + ' years' : n(spanDays / 30.44) + ' months'}`;
     const bars = (rows, color, maxV) => rows.map(([k, val, extra]) => `<button type="button" class="bar-row" data-k="${esc(k)}"><span>${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="width:${((val / maxV) * 100).toFixed(1)}%;background:radial-gradient(circle,${color(k)} 1.6px,transparent 2px) 0 50%/7px 12px repeat-x"></span></span><span class="bar-val">${short(val)}${extra ? ' · ' + esc(extra) : ''}</span></button>`).join('');
+    const sp = costSplit(d.visits), spAll = sp.g.total + sp.o.total || 1, gPct = Math.round((sp.g.total / spAll) * 100);
+    const splitTile = (id, title, t, pct, color, rowColor, note) => `<div class="tile split-t" id="${id}"><p class="t-title"><span class="sw" style="background:${color}"></span>${title}</p>
+          <div class="split-v">${rs(t.total)}</div><p class="t-sub">${pct}% of spending · on ${n(t.visits)} bill${t.visits === 1 ? '' : 's'}</p><p class="hint split-n">${note}</p>
+          <div class="bars">${t.rows.length ? bars(t.rows, rowColor, t.rows[0][1]) : '<p class="hint" style="margin:0">Nothing in this period.</p>'}</div></div>`;
     el.innerHTML = `<section class="sec"><div class="kpis">
         <div class="tile kpi"><div class="l">${S.range.key === 'all' ? 'Total maintenance' : 'Maintenance spend'}</div><div class="v">${rs(d.total)}</div><div class="s">after ${rs(disc)} in discounts</div></div>
         <a class="tile kpi kpi-link" href="#${esc(v.id)}-perkm"><div class="l">Cost per km <span class="arrow sm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span></div><div class="v">${d.perKm ? 'Rs ' + nf2.format(d.perKm) : '—'}</div><div class="s">${d.perKm ? 'Facts and fuel vs EV comparison' : 'Needs two visits in the period'}</div></a>
@@ -1105,6 +1127,12 @@
         <div class="tile kpi"><div class="l">Average general service</div><div class="v">${gs.length ? rs(d3.mean(gs, (x) => x.total)) : '—'}</div><div class="s">${n(gs.length)} oil-and-filter-only visits</div></div>
         <div class="tile kpi"><div class="l">Biggest single bill</div><div class="v">${rs(top[0].total)}</div><div class="s">${esc(top[0].summary)}</div></div>
       </div></section>
+      <section class="sec"><h2>General maintenance and other work</h2><p class="hint">When one bill covers a service and a repair, its cost is divided between the two.</p>
+        <div class="split-bar" role="img" aria-label="General maintenance ${gPct}%, other work ${100 - gPct}%"><i style="flex:${sp.g.total} 0 0;background:var(--green)"></i><i style="flex:${sp.o.total} 0 0;background:var(--orange)"></i></div>
+        <div class="grid2">
+          ${splitTile('splitGeneral', 'General maintenance', sp.g, gPct, 'var(--green)', () => 'var(--green)', 'Oil changes with filters, lube service, engine clean and brake service.')}
+          ${splitTile('splitOther', 'Other work', sp.o, 100 - gPct, 'var(--orange)', catC, 'Repairs, battery, tyres, transmission fluid and anything on a bill with no oil change.')}
+        </div></section>
       <section class="sec"><h2>Spending by year</h2><p class="hint">Split by area of the car, before discounts. Point at a block for its amount.</p><div class="legend">${Object.keys(CATS).map((c) => `<span class="pill"><span class="sw" style="background:${catC(c)}"></span>${esc(c)}</span>`).join('')}</div><div class="tile"><div class="fig" id="figYears" style="min-height:300px"></div></div></section>
       <section class="sec grid2">
         <div><h2>By area of the car</h2><p class="hint">Click an area to see its visits.</p><div class="tile bars" id="catBars">${byCat.length ? bars(byCat, catC, byCat[0][1]) : '<p class="hint" style="margin:0">Nothing to show.</p>'}</div></div>
@@ -1112,6 +1140,8 @@
           <h2 style="margin-top:22px">Biggest bills</h2><div class="tile scroll"><table class="tbl"><tbody>${top.map((x) => `<tr class="click" data-visit="${esc(x.id)}"><td>${fd(x.date)}</td><td>${esc(x.summary)}</td><td class="num">${n(x.total)}</td></tr>`).join('')}</tbody></table></div></div>
       </section>
       <section class="sec"><h2>Odometer over time</h2><p class="hint">Reading at each visit; the hollow dot is today’s estimate, the dashed line the next service point.</p><div class="tile"><div class="fig" id="figOdo"></div></div></section>`;
+    $$('#splitGeneral .bar-row').forEach((b) => b.addEventListener('click', () => { S.f = { q: '', type: '', year: '', cat: '', comp: b.dataset.k }; go('history'); }));
+    $$('#splitOther .bar-row').forEach((b) => b.addEventListener('click', () => { S.f = { q: '', type: '', year: '', cat: b.dataset.k, comp: '' }; go('history'); }));
     $$('#catBars .bar-row').forEach((b) => b.addEventListener('click', () => { S.f = { q: '', type: '', year: '', cat: b.dataset.k, comp: '' }; go('history'); }));
     $$('#typeBars .bar-row').forEach((b) => b.addEventListener('click', () => { S.f = { q: '', type: b.dataset.k, year: '', cat: '', comp: '' }; go('history'); }));
     $$('[data-visit]', el).forEach((tr) => tr.addEventListener('click', () => openVisit(tr.dataset.visit)));

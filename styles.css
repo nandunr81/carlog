@@ -620,3 +620,10 @@ button,a,.job-head,.doc{-webkit-tap-highlight-color:transparent}
   .htabs button::after{transition:none}
   .minibar{transform:none}
 }
+
+/* costs: general maintenance vs other work */
+.split-bar{display:flex;gap:3px;height:12px;margin:0 0 16px}
+.split-bar i{display:block;min-width:0;border-radius:4px}
+.split-t .t-title{display:flex;align-items:center;gap:8px}
+.split-v{font-size:clamp(26px,2.6vw,36px);line-height:1.1;margin-top:10px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.split-n{margin:10px 0 16px;font-size:13px}
