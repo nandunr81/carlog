@@ -1050,13 +1050,8 @@
 
   /* ---------- parts ---------- */
   const PSORT = [['run', 'Sort: km since done, biggest first'], ['area', 'Sort: by area'], ['newest', 'Sort: last done, newest first']];
-  // Components for the Parts view, filtered by area and sorted by the chosen order.
-  function partRows(d) {
-    const rows = d.components.filter((c) => !S.f.cat || c.category === S.f.cat);
-    if (S.psort === 'area') return rows;
-    const dir = S.psort === 'newest' ? 1 : -1; // newest = fewest km since it was done
-    return rows.slice().sort((a, b) => dir * (a.since - b.since) || a.component.localeCompare(b.component));
-  }
+  // Components for the chart, longest run first. The menus below only change the list.
+  const partRows = (d) => d.components.slice().sort((a, b) => b.since - a.since || a.last.date.localeCompare(b.last.date) || a.component.localeCompare(b.component));
   // One row per item for the "last done or replaced" list. Parts count from the visit that fitted them, everything else from
   // the last visit it was done. Every bill line lands in exactly one row, so the amounts still add up.
   const FLUIDS = new Set(['Engine oil', 'Coolant', 'Transmission fluid', 'Brake fluid']);
@@ -1075,8 +1070,9 @@
   function lastRows(d) {
     const m = new Map();
     d.visits.forEach((x) => x.items.filter((i) => i.component).forEach((i) => rowNames(i).forEach((name, _, all) => {
-      const r = m.get(name) || { name, component: i.component, category: i.category, total: 0, done: new Map(), fitted: new Map() };
+      const r = m.get(name) || { name, component: i.component, category: i.category, total: 0, cost: new Map(), done: new Map(), fitted: new Map() };
       r.total += i.amount / all.length; r.done.set(x.id, x);
+      r.cost.set(x.id, (r.cost.get(x.id) || 0) + i.amount / all.length);
       if (isFitted(i)) r.fitted.set(x.id, { x, item: i.item });
       m.set(name, r);
     })));
@@ -1084,7 +1080,7 @@
       const l = m.get(end + ' left wheel bearing'), r = m.get(end + ' right wheel bearing'), at = (q) => Array.from(q.fitted.keys()).pop();
       if (!l || !r || at(l) !== at(r)) return;
       m.delete(l.name); m.delete(r.name);
-      m.set(end + ' wheel bearings', { ...l, name: end + ' wheel bearings', total: l.total + r.total, done: new Map([...l.done, ...r.done]), fitted: new Map([...l.fitted, ...r.fitted]) });
+      m.set(end + ' wheel bearings', { ...l, name: end + ' wheel bearings', total: l.total + r.total, cost: d3.rollup([...l.cost, ...r.cost], (g) => d3.sum(g, (e) => e[1]), (e) => e[0]), done: new Map([...l.done, ...r.done]), fitted: new Map([...l.fitted, ...r.fitted]) });
     });
     return Array.from(m.values()).map((r) => {
       const part = r.fitted.size > 0, f = Array.from(r.fitted.values()).pop(), end = Array.from(r.done.values()).pop(), last = part ? f.x : end;
@@ -1103,18 +1099,34 @@
     if (mo < 1) return u(Math.max(0, Math.round((now - a) / DAY)), 'day');
     return [mo >= 12 ? u(Math.floor(mo / 12), 'year') : '', mo % 12 ? u(mo % 12, 'month') : ''].filter(Boolean).join(' ');
   }
+  // Four quick facts for the top of the Parts page.
+  function partCards(rows) {
+    const parts = rows.filter((r) => r.part); if (!parts.length) return '';
+    const cost = (r) => r.cost.get(r.last.id) || 0, names = (l) => l.map((r) => r.name.toLowerCase()).join(', ');
+    const run = parts.slice().sort((a, b) => b.since - a.since)[0];
+    const often = parts.slice().sort((a, b) => b.times - a.times || b.total - a.total), top = often[0];
+    const day = d3.max(parts, (r) => r.last.date), latest = parts.filter((r) => r.last.date === day).sort((a, b) => cost(b) - cost(a)), also = latest.slice(1);
+    const big = rows.map((r) => { const [id, amt] = Array.from(r.cost).sort((a, b) => b[1] - a[1])[0]; return { r, amt, x: r.done.get(id) }; }).sort((a, b) => b.amt - a.amt)[0];
+    const card = (label, v, r, note) => `<button type="button" class="tile kpi kpi-link part-card" data-comp="${esc(r.component)}"><span class="l">${label}</span><span class="v">${esc(v)}</span><span class="n"><span class="sw" style="background:${catC(r.category)}"></span>${esc(r.name)}</span><span class="s">${esc(note)}</span></button>`;
+    return `<section class="sec" aria-label="Quick view"><div class="kpis part-cards">
+      ${card('Most km on a part', kmS(run.since), run, `${runTime(run.last.date)} · since ${fd(run.last.date)}`)}
+      ${card('Changed most often', top.times + (top.times === 1 ? ' time' : ' times'), top, `Last changed ${fd(top.last.date)}`)}
+      ${card('Latest part changed', fd(day), latest[0], (cost(latest[0]) ? rs(cost(latest[0])) : 'No charge on the bill') + (also.length ? ` · same day: ${names(also)}` : ''))}
+      ${card('Most expensive part or repair', rs(big.amt), big.r, `On ${fd(big.x.date)} at ${kmS(big.x.km)}`)}
+    </div></section>`;
+  }
   function vParts(el) {
-    const d = S.v.d;
-    el.innerHTML = `<section class="sec"><h2>When each item was last done or replaced</h2><p class="hint">Parts count from the day they were fitted, everything else from the last time it was done. Km counts to the last recorded visit (${kmS(d.last.km)}); the smaller figure is an estimate for today. Click a row to see its visits.</p>
+    const d = S.v.d, everything = lastRows(d), maxRun = Math.max(1, d3.max(everything, (r) => r.since));
+    el.innerHTML = `${partCards(everything)}
+      <section class="sec"><h2>What was done, and when</h2>
+      <p class="hint">One row per part or job; each dot is a visit, bigger dots cost more. Click a dot to open that visit, or a row name to see all its visits.</p>
+      <div class="tile"><div class="fig" id="figMatrix"></div></div></section>
+      <section class="sec"><h2>When each item was last done or replaced</h2><p class="hint">Parts count from the day they were fitted, everything else from the last time it was done. Km counts to the last recorded visit (${kmS(d.last.km)}); the smaller figure is an estimate for today. Click a row to see its visits.</p>
       <div class="tile"><div class="last-bar"><select class="sel" id="pCat" aria-label="Area"><option value="">All areas</option>${Object.keys(CATS).map((c) => `<option ${S.f.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
         <select class="sel" id="pSort" aria-label="Sort order">${PSORT.map(([k, l]) => `<option value="${k}" ${S.psort === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
         <select class="sel" id="lastKind" aria-label="Show"><option value="">Parts and jobs</option><option value="part">Parts replaced only</option><option value="job">Fluids and jobs only</option></select>
         <input class="input" id="lastQ" type="search" placeholder="Search, e.g. brake" aria-label="Search this list" autocomplete="off"><span class="hint" id="lastN" role="status"></span></div>
-      <div class="scroll"><table class="tbl stack" id="lastTbl"><thead><tr><th>Item</th><th>Area</th><th>Last done or replaced</th><th class="rep-bar" aria-hidden="true"></th><th class="num">Km since</th><th class="num">Time since</th><th class="num">Times</th><th class="num">Spent (Rs)</th></tr></thead><tbody></tbody></table></div><p class="hint" id="lastNone" hidden></p></div></section>
-      <section class="sec"><h2>What was done, and when</h2>
-      <p class="hint">One row per part or job; each dot is a visit, bigger dots cost more. Click a dot to open that visit, or a row name to see all its visits.</p>
-      <div class="tile"><div class="fig" id="figMatrix"></div></div></section>`;
-    const everything = lastRows(d), maxRun = Math.max(1, d3.max(everything, (r) => r.since));
+      <div class="scroll"><table class="tbl stack" id="lastTbl"><thead><tr><th>Item</th><th>Area</th><th>Last done or replaced</th><th class="rep-bar" aria-hidden="true"></th><th class="num">Km since</th><th class="num">Time since</th><th class="num">Times</th><th class="num">Spent (Rs)</th></tr></thead><tbody></tbody></table></div><p class="hint" id="lastNone" hidden></p></div></section>`;
     const fill = () => {
       const q = $('#lastQ').value.trim(), words = q.toLowerCase().split(/\s+/).filter(Boolean), kind = $('#lastKind').value;
       const pool = everything.filter((r) => (!S.f.cat || r.category === S.f.cat) && (!kind || r.part === (kind === 'part')));
@@ -1134,9 +1146,10 @@
       });
     };
     $('#lastKind').addEventListener('change', fill);
+    $$('.part-card', el).forEach((b) => b.addEventListener('click', () => { S.f = { q: '', type: '', year: '', cat: '', comp: b.dataset.comp }; go('history'); }));
     $('#lastQ').addEventListener('input', fill);
-    $('#pCat').addEventListener('change', (e) => { S.f.cat = e.target.value; fill(); redrawAll(); });
-    $('#pSort').addEventListener('change', (e) => { S.psort = e.target.value; fill(); redrawAll(); });
+    $('#pCat').addEventListener('change', (e) => { S.f.cat = e.target.value; fill(); });
+    $('#pSort').addEventListener('change', (e) => { S.psort = e.target.value; fill(); });
     fill();
     chart($('#figMatrix'), drawMatrix);
   }
