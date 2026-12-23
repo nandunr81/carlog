@@ -27,7 +27,7 @@
   };
   const typeC = (t) => TYPES[t] || '#888';
   const catC = (c) => CATS[c] || '#888';
-  const TABS = [['overview', 'Overview'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['docs', 'Documents'], ['info', 'Vehicle info'], ['perkm', 'Cost per km']];
+  const TABS = [['overview', 'Overview'], ['dash', 'Night dash'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['docs', 'Documents'], ['info', 'Vehicle info'], ['perkm', 'Cost per km']];
 
   const S = { range: { key: 'all', from: '', to: '' }, garage: null, cache: {}, v: null, tab: 'overview', psort: 'run', f: { q: '', type: '', year: '', cat: '', comp: '' }, open: new Set(), lb: { list: [], i: 0 } };
   let observers = [];
@@ -38,7 +38,7 @@
   function themePref() { try { const p = localStorage.getItem('sb-theme'); return THEMES.includes(p) ? p : 'auto'; } catch (e) { return 'auto'; } }
   function themeFor(pref) { if (pref !== 'auto') return pref; const h = new Date().getHours(); return h >= DARK_FROM || h < DARK_UNTIL ? 'dark' : 'light'; }
   function applyTheme() {
-    const root = document.documentElement, want = themeFor(themePref());
+    const root = document.documentElement, want = S.v && S.tab === 'dash' ? 'dark' : themeFor(themePref()); // the night dash is always dark
     if (root.dataset.theme === want) return;
     root.classList.add('theme-switching');          // swap colours in one frame, no staggered transitions
     root.dataset.theme = want;
@@ -386,6 +386,7 @@
   const plate = (p) => `<span class="plate"><span class="prov">${esc(p.province)}</span>${esc(p.number)}</span>`;
   const ICONS = {
     overview: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    dash: '<path d="M4.6 18.5a9 9 0 1 1 14.8 0"/><path d="M12 13.5l4-4.5"/><circle cx="12" cy="13.5" r="1.4"/>',
     garage: '<path d="M3 15l1.7-5a2 2 0 0 1 1.9-1.4h10.8a2 2 0 0 1 1.9 1.4L21 15v3H3z"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/><path d="M3 15h18"/>',
     history: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.3-3.3a6 6 0 0 1-7.9 7.9l-6.3 6.3a2.1 2.1 0 0 1-3-3l6.3-6.3a6 6 0 0 1 7.9-7.9z"/>',
     parts: '<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><circle cx="12" cy="12" r="3.3"/>',
@@ -393,10 +394,10 @@
     info: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2v.1"/>',
     docs: '<path d="M6.5 3h7.5l4 4v14h-11.5z"/><path d="M14 3v4h4M9.5 12h5M9.5 16h5"/>',
   };
-  const NAV = [['overview', 'Overview'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['info', 'Vehicle info & follow-ups'], ['docs', 'Documents']];
+  const NAV = [['overview', 'Overview'], ['dash', 'Night dash'], ['history', 'Service history'], ['parts', 'Parts & jobs'], ['costs', 'Costs'], ['info', 'Vehicle info & follow-ups'], ['docs', 'Documents']];
   const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 
-  const NAV_SHORT = { overview: 'Overview', garage: 'Garage', history: 'History', parts: 'Parts', costs: 'Costs', info: 'Follow-ups', docs: 'Docs' };
+  const NAV_SHORT = { overview: 'Overview', dash: 'Dash', garage: 'Garage', history: 'History', parts: 'Parts', costs: 'Costs', info: 'Follow-ups', docs: 'Docs' };
   function hello(title, sub, right = '') {
     const vid = S.v ? S.v.id : S.garage.vehicles[0] && S.garage.vehicles[0].id;
     const cur = S.v ? (S.tab === 'perkm' ? 'costs' : S.tab) : '';
@@ -406,7 +407,7 @@
     }).join('');
     return `<header class="topbar">
       <div class="tb-left"><a class="brand" href="#${esc(vid || 'garage')}" aria-label="Home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="58 18" stroke-linecap="round" transform="rotate(130 16 16)"/><path d="M16 16 L23.5 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="16" r="3.2" fill="currentColor"/></svg></a>
-        <div class="greet"><b>${esc(title)}</b><span>${esc(sub)}</span></div>${themeButton()}</div>
+        <div class="greet"><b>${esc(title)}</b><span>${esc(sub)}</span></div>${S.v && S.tab === 'dash' ? '' : themeButton()}</div>
       <nav class="icons" aria-label="Sections"><span class="nav-ind" data-ind="nav" data-active="[aria-current=page]" aria-hidden="true"></span>${links}</nav>
       <div class="tb-right">${right}</div></header>
       <div class="minibar" id="minibar">
@@ -422,7 +423,7 @@
   }
 
   async function renderGarage() {
-    disconnect();
+    disconnect(); applyTheme();
     const cards = [];
     for (const x of S.garage.vehicles) {
       let v = null; try { v = await loadVehicle(x.id); } catch (e) { /* plain card below */ }
@@ -480,7 +481,7 @@
 
   function renderVehicle() {
     const v = S.v, d = v.d;
-    disconnect();
+    disconnect(); applyTheme();
     const title = greeting();
     const sub = `${v.year} ${v.make} ${v.model} · ${v.plate.province} ${v.plate.number}`;
     S.v.r = rangeDerive(v);
@@ -495,8 +496,53 @@
     placeIndicators(); bindTheme();
     if (withRange) bindRange();
     document.title = v.plate.number + ' · Service Book';
-    ({ overview: vOverview, history: vHistory, parts: vParts, costs: vCosts, docs: vDocs, info: vInfo, perkm: vPerKm })[S.tab]($('#view'));
+    ({ overview: vOverview, dash: vDash, history: vHistory, parts: vParts, costs: vCosts, docs: vDocs, info: vInfo, perkm: vPerKm })[S.tab]($('#view'));
     if (intro) setTimeout(() => { markAnimated(); const vw = $('#view'); if (vw) vw.classList.remove('intro'); $('#main').classList.remove('intro-in'); }, 1200);
+  }
+
+  /* ---------- night dash: odometer, warning lamps, the road to the next service and every stop so far ---------- */
+  const LAMPS = [
+    [/coolant|radiator|overheat/i, '<path d="M22 7v18M22 9h7M22 15h7M22 21h5"/><circle cx="22" cy="28" r="4"/><path d="M6 32c3-3 6-3 9 0M29 32c3-3 6-3 9 0M6 38c3-3 5-3 8 0s5 3 8 0 5-3 8 0 5 3 8 0"/>'],
+    [/align/i, '<path d="M11 9l5 26M33 9l-5 26M16 22h12M22 6v6M22 32v6"/>'],
+    [/a\/c|air ?con/i, '<path d="M22 6v32M8 14l28 16M36 14L8 30M22 12l-4-4M22 12l4-4M22 32l-4 4M22 32l4 4"/>'],
+    [/brake/i, '<circle cx="22" cy="22" r="10"/><path d="M22 16v7M22 27v.2M9 11a17 17 0 0 0 0 22M35 11a17 17 0 0 1 0 22"/>'],
+    [/battery/i, '<rect x="6" y="14" width="32" height="20" rx="2"/><path d="M12 14v-4h5v4M27 14v-4h5v4M12 24h6M26 24h6M29 21v6"/>'],
+    [/./, '<path d="M22 7l17 29H5z"/><path d="M22 18v8M22 31v.2"/>'],
+  ];
+  function vDash(el) {
+    const v = S.v, d = v.d, open = v.advisories.filter((a) => a.status === 'Open').sort((a, b) => b.raised.localeCompare(a.raised));
+    const oil = d.lastOil, due = d.due, used = oil ? d.last.km - oil.km : 0, left = due ? due.km - d.last.km : 0;
+    const p = due && oil ? Math.max(0, Math.min(1, used / (due.km - oil.km))) : 0;
+    const stops = d.visits, max = d3.max(stops, (x) => x.total), pad = (d.last.km - d.first.km) * 0.02 || 1000;
+    const x = d3.scaleLinear().domain([d.first.km - pad, d.last.km + pad]).range([0, 100]);
+    let cur = stops.reduce((b, s, i) => (s.total > stops[b].total ? i : b), 0);
+    el.innerHTML = `<div class="dash">
+      <section class="dash-now" aria-label="Now">
+        <div><div class="dash-odo">${n(d.last.km)}</div><p>km at the last reading, ${fd(d.last.date)}</p></div>
+        <ul class="dash-lamps" aria-label="Open follow-ups">${open.length ? open.slice(0, 4).map((a) => `<li><a href="#${esc(v.id)}-info"><svg viewBox="0 0 44 44" aria-hidden="true">${LAMPS.find((l) => l[0].test(a.text))[1]}</svg><span><b>${esc(a.text.replace(/\s*\(.*\)\s*$/, ''))}</b><small>Raised ${fd(a.raised)}</small></span></a></li>`).join('') + (open.length > 4 ? `<li><a href="#${esc(v.id)}-info">and ${open.length - 4} more</a></li>` : '') : '<li class="ok">No open follow-ups</li>'}</ul>
+      </section>
+      ${due ? `<section aria-label="Road to the next service">
+        <div class="dash-road" style="--p:${p.toFixed(3)}"><span class="lane"></span>${carArt(v, 'dash-car')}<a class="sign" href="#${esc(v.id)}-history"><small>Next service</small><b>${n(due.km)}</b></a></div>
+        <div class="dash-legs"><span><b>${kmS(used)}</b> since the last oil change${d.estNow > d.last.km ? `, about ${kmS(Math.round((d.estNow - oil.km) / 100) * 100)} today` : ''}</span><span>${left >= 0 ? `<b>${kmS(left)}</b> to go` : `<b class="late">${kmS(-left)}</b> past due`}${due.date ? `, or ${fd(due.date)}` : ''}</span></div>
+      </section>` : ''}
+      <section aria-label="The road so far">
+        <div class="dash-head"><div><h2>The road so far</h2><p>Every workshop stop by odometer. Taller stops cost more.</p>
+          <div class="dash-key">${Object.keys(TYPES).map((t) => `<span><i style="background:${typeC(t)}"></i>${esc(t)}</span>`).join('')}</div></div>
+          <div class="dash-read" aria-live="polite"><b id="dCost"></b><span id="dWhat"></span><button type="button" class="pill-btn" id="dOpen">Open this visit</button></div></div>
+        <div class="dash-scroll"><div class="dash-stops" id="dStops"><span class="base"></span>
+          ${stops.map((s, i) => `<button type="button" class="stop" data-i="${i}" aria-label="${esc(fd(s.date) + ', ' + s.summary + ', ' + rs(s.total))}" style="left:${x(s.km).toFixed(2)}%;--h:${Math.max(1, Math.round(Math.sqrt(s.total / max) * 21)) * 8}px;--c:${typeC(s.type)}"><i></i></button>`).join('')}
+          ${x.ticks(5).map((t) => `<span class="mark" style="left:${x(t).toFixed(2)}%">${kmS(t)}</span>`).join('')}</div></div>
+      </section></div>`;
+    const btns = $$('.stop', el), pick = (i) => {
+      btns[cur].classList.remove('on'); cur = i; btns[i].classList.add('on');
+      const s = stops[i]; $('#dCost').textContent = rs(s.total); $('#dWhat').textContent = `${s.summary}, ${fd(s.date)}`;
+    };
+    pick(cur);
+    // The nearest stop answers the pointer, so close neighbours stay easy to reach.
+    const near = (e) => { const b = $('#dStops').getBoundingClientRect(), km = x.invert(((e.clientX - b.left) / b.width) * 100); const i = d3.minIndex(stops, (s) => Math.abs(s.km - km)); if (i !== cur) pick(i); };
+    $('#dStops').addEventListener('pointermove', near); $('#dStops').addEventListener('pointerdown', near);
+    btns.forEach((b, i) => { b.addEventListener('focus', () => pick(i)); b.addEventListener('click', () => openVisit(stops[i].id)); });
+    $('#dOpen').addEventListener('click', () => openVisit(stops[cur].id));
   }
 
   /* ---------- overview (bento) ---------- */
